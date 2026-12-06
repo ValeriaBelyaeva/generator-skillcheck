@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101619">
+  <meta name="description" content="Мини-игра на реакцию: попадай в зону и почини генератор.">
+  <title>Ремонт генератора</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <main class="game">
+    <header class="topbar">
+      <div><p class="eyebrow">Проверка реакции</p><h1>Ремонт генератора</h1></div>
+      <span class="machine-status" id="machine-status">Не работает</span>
+    </header>
+
+    <section class="workbench" aria-label="Ремонт генератора">
+      <div class="machine-scene">
+        <div class="scene-caption"><span>Генератор Г-06</span><span id="scene-state">Питание отключено</span></div>
+        <canvas id="generator" width="360" height="240" role="img" aria-label="Пиксельный генератор. Состояние отображается на шкале ремонта."></canvas>
+        <div class="repair-label"><span>Ремонт</span><strong id="progress-value">0%</strong></div>
+        <div class="repair-track" id="repair-progress" role="progressbar" aria-label="Ремонт генератора" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="repair-fill"></div></div>
+        <p class="scene-note" id="scene-note">Десять точных попаданий — и снова будет свет.</p>
+      </div>
+
+      <div class="check-panel">
+        <div class="dial-container">
+          <svg id="dial" viewBox="0 0 360 360" role="img" aria-label="Круг проверки реакции. Нажми, когда стрелка окажется в светлой зоне.">
+            <circle class="dial-plate" cx="180" cy="180" r="165"/>
+            <circle class="outer-ring" cx="180" cy="180" r="145"/>
+            <circle class="dial-track" cx="180" cy="180" r="128"/>
+            <circle id="target" cx="180" cy="180" r="128" fill="none" stroke-width="18" stroke-dasharray="0 805" transform="rotate(-90 180 180)"/>
+            <circle class="inner-ring" cx="180" cy="180" r="107"/>
+            <g class="ticks" aria-hidden="true"><path d="M180 25v14 M335 180h-14 M180 335v-14 M25 180h14 M70 70l9 9 M290 70l-9 9 M290 290l-9-9 M70 290l9-9"/></g>
+            <g id="needle" transform="rotate(0 180 180)"><path class="needle" d="M177 66h6l2 109-5 12-5-12z"/><circle cx="180" cy="180" r="7"/></g>
+            <text id="dial-message" x="180" y="218" text-anchor="middle">ГОТОВ?</text>
+            <text id="dial-detail" x="180" y="239" text-anchor="middle">нажми пробел</text>
+          </svg>
+        </div>
+        <div class="action-area">
+          <button id="action" type="button">Начать ремонт <kbd>Пробел</kbd></button>
+          <p id="instruction">Поймай стрелку в светлой зоне.<br>Пробел или нажатие кнопки.</p>
+          <p class="feedback" id="feedback" role="status" aria-live="polite">Попадание: +10% к ремонту. Промах: без прогресса.</p>
+        </div>
+      </div>
+    </section>
+    <footer><span>Точность важнее спешки.</span><span>Беляева В. А. и Грицкевич К. О.</span></footer>
+  </main>
+</body>
+</html>
