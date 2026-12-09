@@ -3,12 +3,10 @@
 body{margin:0;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 30% 20%,#26323a 0,transparent 58%),var(--bg);color:var(--ink);font:1rem/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}
 .game{width:min(1120px,100%);padding:40px 42px 25px}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:24px;padding-bottom:24px;border-bottom:1px solid var(--line)}
-.eyebrow{margin:0 0 5px;color:var(--signal);font-size:.875rem;letter-spacing:.1em;text-transform:uppercase}
 h1{font-size:clamp(1.25rem,3vw,2rem);font-weight:500;line-height:1.2;margin:0}
 .machine-status{color:var(--muted);font-size:.875rem;text-transform:uppercase;white-space:nowrap}
 .workbench{display:grid;grid-template-columns:1.15fr 1fr;align-items:center;gap:54px;padding:38px 0 24px}
 .machine-scene{min-width:0}
-.scene-caption{display:flex;gap:12px;justify-content:space-between;color:var(--muted);font-size:.875rem;margin-bottom:12px}
 #generator{display:block;width:100%;height:auto;image-rendering:pixelated;background:#111a20;border-bottom:4px solid #29383e}
 .repair-label{display:flex;justify-content:space-between;align-items:baseline;margin:20px 0 10px;color:var(--muted)}
 .repair-label strong{font-size:1.6rem;color:var(--signal);font-weight:500;font-variant-numeric:tabular-nums}
@@ -36,11 +34,10 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:5px}
 kbd{font:inherit;font-size:.875rem;border:1px solid #7f734e;padding:0 6px;font-weight:400}
 #instruction{color:var(--muted);font-size:.875rem;margin:14px 0 0}
 .feedback{font-size:.875rem;margin:12px auto 0;min-height:3em;max-width:42ch;color:var(--muted)}
-footer{display:flex;justify-content:space-between;gap:18px;border-top:1px solid var(--line);padding-top:18px;color:var(--muted);font-size:.875rem}
 .game[data-result="hit"] #dial-message,.game[data-result="won"] #dial-message{fill:var(--green)}
 .game[data-result="miss"] #dial-message{fill:var(--red)}
 .game[data-result="won"] .machine-status,.game[data-result="won"] .repair-label strong{color:var(--green)}
 .game[data-result="won"] #repair-fill{background:var(--green)}
-@media(max-width:760px){.game{padding:24px 20px 20px}.workbench{gap:20px;grid-template-columns:1fr;padding-top:24px}.machine-scene{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:center}.scene-caption{grid-column:1/-1}#generator{grid-row:2/6}.repair-label{margin:0 0 8px}.repair-track{align-self:start}.scene-note{margin-top:8px}.dial-container{width:275px;max-width:100%}.action-area{max-width:420px;margin:0 auto}footer{flex-wrap:wrap;font-size:.8rem}}
-@media(max-width:400px){.game{padding:20px 14px}.topbar{gap:12px}.machine-status{font-size:.75rem;white-space:normal;text-align:right}.scene-caption{flex-wrap:wrap;font-size:.8rem}.machine-scene{grid-template-columns:1fr 1fr;gap:0 12px}.scene-note{font-size:.8rem}.repair-label{font-size:.875rem}.repair-label strong{font-size:1.3rem}.dial-container{width:245px}footer{gap:8px}}
+@media(max-width:760px){.game{padding:24px 20px 20px}.workbench{gap:20px;grid-template-columns:1fr;padding-top:24px}.machine-scene{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:center}#generator{grid-row:1/5}.repair-label{margin:0 0 8px}.repair-track{align-self:start}.scene-note{margin-top:8px}.dial-container{width:275px;max-width:100%}.action-area{max-width:420px;margin:0 auto}}
+@media(max-width:400px){.game{padding:20px 14px}.topbar{gap:12px}.machine-status{font-size:.75rem;white-space:normal;text-align:right}.machine-scene{grid-template-columns:1fr 1fr;gap:0 12px}.scene-note{font-size:.8rem}.repair-label{font-size:.875rem}.repair-label strong{font-size:1.3rem}.dial-container{width:245px}}
 @media(prefers-reduced-motion:reduce){#repair-fill{transition:none}button{transition:none}}

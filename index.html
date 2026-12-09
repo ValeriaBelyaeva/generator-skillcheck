@@ -12,17 +12,16 @@
 <body>
   <main class="game">
     <header class="topbar">
-      <div><p class="eyebrow">Проверка реакции</p><h1>Ремонт генератора</h1></div>
+      <h1>Ремонт генератора</h1>
       <span class="machine-status" id="machine-status">Не работает</span>
     </header>
 
     <section class="workbench" aria-label="Ремонт генератора">
       <div class="machine-scene">
-        <div class="scene-caption"><span>Генератор Г-06</span><span id="scene-state">Питание отключено</span></div>
         <canvas id="generator" width="360" height="240" role="img" aria-label="Пиксельный генератор. Состояние отображается на шкале ремонта."></canvas>
         <div class="repair-label"><span>Ремонт</span><strong id="progress-value">0%</strong></div>
         <div class="repair-track" id="repair-progress" role="progressbar" aria-label="Ремонт генератора" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="repair-fill"></div></div>
-        <p class="scene-note" id="scene-note">Десять точных попаданий — и снова будет свет.</p>
+        <p class="scene-note" id="scene-note" hidden></p>
       </div>
 
       <div class="check-panel">
@@ -41,12 +40,11 @@
         </div>
         <div class="action-area">
           <button id="action" type="button">Начать ремонт <kbd>Пробел</kbd></button>
-          <p id="instruction">Поймай стрелку в светлой зоне.<br>Пробел или нажатие кнопки.</p>
-          <p class="feedback" id="feedback" role="status" aria-live="polite">Попадание: +10% к ремонту. Промах: без прогресса.</p>
+          <p id="instruction">Поймай стрелку в светлой зоне.</p>
+          <p class="feedback" id="feedback" role="status" aria-live="polite"></p>
         </div>
       </div>
     </section>
-    <footer><span>Точность важнее спешки.</span><span>Беляева В. А. и Грицкевич К. О.</span></footer>
   </main>
 </body>
 </html>

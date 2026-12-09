@@ -9,7 +9,6 @@ const progressValue = document.getElementById('progress-value');
 const progressBar = document.getElementById('repair-progress');
 const fill = document.getElementById('repair-fill');
 const machineStatus = document.getElementById('machine-status');
-const sceneState = document.getElementById('scene-state');
 const sceneNote = document.getElementById('scene-note');
 const canvas = document.getElementById('generator');
 const ctx = canvas.getContext('2d');
@@ -61,7 +60,6 @@ function finishRound(hit, now, timedOut = false) {
     message.textContent = 'ТОЧНО';
     detail.textContent = '+10% к ремонту';
     feedback.textContent = 'Попадание. Ремонт продвинулся.';
-    sceneState.textContent = 'Идёт ремонт';
   } else {
     message.textContent = 'ПРОМАХ';
     detail.textContent = 'попробуй ещё';
@@ -73,8 +71,8 @@ function finishRound(hit, now, timedOut = false) {
     message.textContent = 'ПОЧИНЕН';
     detail.textContent = 'питание восстановлено';
     machineStatus.textContent = 'Работает';
-    sceneState.textContent = 'Питание включено';
     sceneNote.textContent = 'Генератор запущен. Здесь снова есть электричество.';
+    sceneNote.hidden = false;
     feedback.textContent = 'Готово. Генератор снова работает.';
     setAction('Ещё раз');
     target.setAttribute('stroke-dasharray', '0 805');
@@ -90,8 +88,8 @@ function attempt() {
     progressBar.setAttribute('aria-valuenow', '0');
     fill.style.width = '0%';
     machineStatus.textContent = 'Ремонт';
-    sceneState.textContent = 'Идёт ремонт';
-    sceneNote.textContent = 'Десять точных попаданий — и снова будет свет.';
+    sceneNote.textContent = '';
+    sceneNote.hidden = true;
     feedback.textContent = 'Поймай стрелку в светлой зоне.';
     round(now);
     return;
