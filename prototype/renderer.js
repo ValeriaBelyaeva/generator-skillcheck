@@ -1,4 +1,4 @@
-import { createCamera } from './camera.js';
+import { createCamera } from './camera.js?dive=9';
 
 export function createMapRenderer({ canvas, nodes, edges, point, coords, at, match, fmt, covered, choosing, probeName, edgeBetween, isRouteBusy, selectChannel, aim, chooseGoal, probe }) {
   const $ = id => document.getElementById(id);
@@ -57,7 +57,8 @@ export function createMapRenderer({ canvas, nodes, edges, point, coords, at, mat
   return p;
 }
   function relief(u,v) {
-  const x=.9063*u-.4226*v, y=.4226*u+.9063*v;
+  const [c,s]=camera.basis[0];
+  const x=c*u-s*v, y=s*u+c*v;
   const r=Math.hypot(x,y), a=Math.atan2(y,x);
   const lip=1.16+.065*Math.sin(3*a+.6)+.06*Math.cos(5*a);
   const ridge=Math.exp(-(((r-lip)/.19)**2))*Math.max(0,.35-.75*y);
@@ -69,15 +70,18 @@ export function createMapRenderer({ canvas, nodes, edges, point, coords, at, mat
 }
   function projectSurface(q) {
   const {width,height,sx}=dimensions;
-  const {cos,sin,elevation,vertical,dx,dy}=camera;
-  const x=q.x*cos-q.y*sin, y=q.x*sin+q.y*cos;
-  return {x:width/2+dx+2*sx*x, y:height*.56+dy+2*sx*(y*elevation-q.z*2.35*vertical)};
+  const {right,down,dx,dy}=camera;
+  const z=q.z*2.35;
+  return {
+    x:width/2+dx+2*sx*(q.x*right[0]+q.y*right[1]+z*right[2]),
+    y:height*.52+dy+2*sx*(q.x*down[0]+q.y*down[1]+z*down[2])
+  };
 }
   function updateView() {
     const {width,height}=dimensions;
-    const fitHeight=height*Math.min(.222,.13/Math.max(.5,Math.abs(camera.elevation)));
-    dimensions.sx=Math.min(width*.149,fitHeight)*camera.zoom;
-    dimensions.sy=dimensions.sx*Math.abs(camera.elevation);
+    dimensions.sx=Math.min(width*.147,height*.157)*camera.zoom;
+    dimensions.sy=dimensions.sx*Math.abs(camera.front[2]);
+    updateAxes();
     for(const [button,position] of markers) place(button,position);
     viewChanged=false;
   }
@@ -224,31 +228,31 @@ export function createMapRenderer({ canvas, nodes, edges, point, coords, at, mat
   ctx.fillStyle='#fff7d6';ctx.shadowColor='#fff5bd88';ctx.shadowBlur=6;ctx.fill();
   ctx.restore();
 }
-  function drawAxes() {
-    const {width,height}=dimensions;
-    const {cos,sin,elevation,vertical}=camera;
-    const origin={x:width-46,y:height-59};
-    const radius=width<540?21:28;
-    // The survey grid is rotated 25 degrees relative to the terrain frame.
-    const x=.9063*cos-.4226*sin, y=.4226*cos+.9063*sin;
-    ctx.save();
-    ctx.font='bold 11px monospace';
-    ctx.textAlign='center';
-    ctx.textBaseline='middle';
-    ring(origin,radius+10,null,'#000b');
-    for(const [name,u,v,color] of [
-      ['X',x,y*elevation,'#ff948a'],
-      ['Y',-y,x*elevation,'#acf0a5'],
-      ['Z',0,-vertical,'#91ceff']
-    ]){
-      if(Math.hypot(u,v)<.22)continue;
-      const tip={x:origin.x+radius*u,y:origin.y+radius*v};
-      line(origin,tip,color,1.5);
-      ring(tip,7,null,color);
-      ctx.fillStyle='#070807';
-      ctx.fillText(name,tip.x,tip.y);
+  const axisButtons = [...document.querySelectorAll('.axes button')];
+  function updateAxes() {
+    const points = camera.basis.map(camera.axisPosition);
+    // Keep all three targets usable even in an exact side view.
+    for(let i=0;i<points.length;i++){
+      const p=points[i];
+      for(const q of points.slice(i+1)){
+        const dx=p[0]-q[0], dy=p[1]-q[1], distance=Math.hypot(dx,dy);
+        if(distance>=.98)continue;
+        // Separate overlapping handles perpendicular to their shared direction.
+        const angle=Math.atan2(p[1]+q[1],p[0]+q[0])+Math.PI/2;
+        const sign=dx*Math.cos(angle)+dy*Math.sin(angle)<0 ? -1 : 1;
+        const offset=sign*Math.sqrt(.98**2-distance**2)/2;
+        const x=offset*Math.cos(angle), y=offset*Math.sin(angle);
+        p[0]+=x; p[1]+=y; q[0]-=x; q[1]-=y;
+      }
     }
-    ctx.restore();
+    axisButtons.forEach((button,i)=>{
+      const [x,y]=points[i];
+      button.style.left=(50+x*34)+'%';
+      button.style.top=(50+y*34)+'%';
+      const line=$('axis-'+button.dataset.axis);
+      line.setAttribute('x2',50+x*34);
+      line.setAttribute('y2',50+y*34);
+    });
   }
   function draw(now) {
   const redraw=viewChanged;
@@ -352,14 +356,19 @@ export function createMapRenderer({ canvas, nodes, edges, point, coords, at, mat
     const age=Math.max(0,(now-pulse.time)/1050);
     if(age>=1)pulse=null;
     else {
-      ring(project(...pulse.focus),age*sx*1.75,'rgba(203,255,190,'+(1-age)+')','rgba(149,255,137,'+(.085*(1-age))+')',1.5,sy/sx);
+      const centre=project(...pulse.focus);
+      ctx.save();
+      ctx.translate(centre.x,centre.y);
+      ctx.rotate(Math.atan2(camera.down[2],camera.right[2])+Math.PI/2);
+      ring({x:0,y:0},age*sx*1.75,'rgba(203,255,190,'+(1-age)+')','rgba(149,255,137,'+(.085*(1-age))+')',1.5,sy/sx);
+      ctx.restore();
       ctx.globalAlpha=1-age;
       for(const edge of pulse.fresh)line(pos(edge.a),pos(edge.b),edge.blocked?'#ff826d':green,3);
       ctx.globalAlpha=1;
     }
   }
   vehicle(now);
-  drawAxes();
+
 }
 
   function frame(now, arrived) {

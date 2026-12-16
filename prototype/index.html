@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#000000">
   <title>Подводный поиск</title>
-  <link rel="stylesheet" href="style.css?dive=8">
-  <script type="module" src="game.js?dive=8"></script>
+  <link rel="stylesheet" href="style.css?dive=9">
+  <script type="module" src="game.js?dive=9"></script>
 </head>
 <body>
 <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -38,11 +38,19 @@
     <section class="chart" aria-label="Карта экспедиции">
       <canvas id="sea" aria-label="Подводный рельеф, проходы и аппарат"></canvas>
       <div id="map-nodes"></div>
+      <div class="axes" role="group" aria-label="Вид вдоль оси">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <line id="axis-X" x1="50" y1="50"/><line id="axis-Y" x1="50" y1="50"/><line id="axis-Z" x1="50" y1="50"/>
+        </svg>
+        <button data-axis="X" title="Вдоль X · плоскость YZ">X</button>
+        <button data-axis="Y" title="Вдоль Y · плоскость XZ">Y</button>
+        <button data-axis="Z" title="Вдоль Z · плоскость XY">Z</button>
+      </div>
       <div class="view-controls" role="group" aria-label="Вид карты">
         <button id="zoom-out" aria-label="Отдалить">−</button>
         <output id="zoom-value" aria-live="off">100%</output>
         <button id="zoom-in" aria-label="Приблизить">+</button>
-        <button id="view-reset" title="Вернуть исходный ракурс"><svg><use href="#focus"/></svg>Сброс вида</button>
+        <button id="view-reset" title="Вернуть исходный ракурс"><svg><use href="#focus"/></svg>Сброс камеры</button>
       </div>
       <span class="orbit-tip">Тяни, чтобы вращать</span>
       <div class="key"><span id="obstacle-key" hidden><i>×</i>Обломки</span><span id="recorder-key" hidden><i class="pin"></i>Регистратор</span><span id="sample-key" hidden><i class="sample"></i>Образец</span><span id="flow-key" hidden><i class="flow"></i>Течение</span></div>
@@ -96,7 +104,7 @@
   <h2>Как играть</h2>
   <p>Найди три регистратора и выгрузи их на судне. В трюм помещаются два. Подзарядки между рейсами нет.</p>
   <p><b>Сонар.</b> 01–03 — разные регистраторы. При 100% появится ◆. По методу Хука — Дживса проверяй соседние точки вдоль X, Y и по глубине. Если сигнал ослаб, проверь другую сторону. При успехе повтори смещение.</p>
-  <p><b>Обзор.</b> Вращай дно мышью или пальцем. Колесо меняет масштаб, Shift с перетаскиванием сдвигает карту. Двумя пальцами можно менять масштаб и сдвигать карту. «Сброс вида» вернёт исходный ракурс.</p>
+  <p><b>Обзор.</b> Вращай дно мышью или пальцем. Колесо меняет масштаб, Shift с перетаскиванием сдвигает карту. Двумя пальцами можно менять масштаб и сдвигать карту. Нажми X, Y или Z на индикаторе, чтобы посмотреть вдоль оси. «Сброс камеры» вернёт исходный ракурс.</p>
   <p><b>Карта.</b> Нажми на любую точку для своего замера. Один скан стоит 3 и открывает проходы. Цветной пунктир показывает новые участки для каждой пробы.</p>
   <p><b>Маршрут.</b> Дейкстра ищет путь с минимальным расходом по известным проходам. Пунктир с вопросом — возможный срез. Там могут быть обломки или течение.</p>
   <p><b>Груз.</b> Подними его удержанием кнопки или E. Каждое занятое место добавляет 12% к базовой цене движения. Образцы — необязательный груз.</p>

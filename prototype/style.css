@@ -183,3 +183,10 @@ aside{gap:16px}
  .view-controls{top:3px;right:4px}
  .orbit-tip{top:6px;left:5px;right:auto;max-width:90px;font-size:11px}
 }
+.axes{position:absolute;bottom:40px;right:16px;width:108px;aspect-ratio:1;border-radius:50%;background:#071822c9;touch-action:manipulation}
+.axes svg{position:absolute;width:100%;height:100%;stroke:#aec4d0}
+.axes button{position:absolute;translate:-50% -50%;width:30px;min-height:30px;border-radius:50%;padding:0;font:700 14px var(--mono);color:var(--axis);border:1px solid currentColor;background:#0e202d}
+[data-axis=X]{--axis:#ff918b}
+[data-axis=Y]{--axis:#6ee6ac}
+[data-axis=Z]{--axis:#81bdff}
+.axes button:is(:hover,[aria-pressed=true]){background:var(--axis);color:#07141d}
