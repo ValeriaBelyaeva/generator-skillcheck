@@ -1,6 +1,6 @@
 import { HookeJeeves, Dijkstra } from './algorithms.js?dive=6';
 import { nodes, edges, items, capacity } from './world.js?dive=1';
-import { createMapRenderer } from './renderer.js?dive=10';
+import { createMapRenderer } from './renderer.js?dive=11';
 
 const $ = id => document.getElementById(id);
 const canvas = $('sea');
@@ -409,7 +409,7 @@ function guide() {
     hint='Проверь участок с вопросом или выбери точку сканирования.';
   } else if(ready) {
     title=goal===0?'Вернись на судно':target?'Забери груз':'Следуй по маршруту';
-    hint=state.shortcut?'Пунктир — возможный срез. Если он открыт, путь обойдётся в '+fmt(state.shortcut.cost)+' вместо '+fmt(pathCost())+'.':'Золотая линия — путь. Кнопка перемещает на один участок.';
+    hint=state.shortcut?'Пунктир — возможный срез. Если он открыт, путь обойдётся в '+fmt(state.shortcut.cost)+' вместо '+fmt(pathCost())+'.':'Яркая линия — путь. Кнопка перемещает на один участок.';
   } else if(load && (goal===0 || goal===state.position)) {
     const more=state.items.some(i=>i.required&&!i.collected);
     title=load===2?'Трюм полон':more?'Осталось одно место':'Вернись на судно';
