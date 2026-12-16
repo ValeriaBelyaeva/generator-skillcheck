@@ -3,43 +3,96 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#071416">
+  <meta name="theme-color" content="#07131e">
   <title>Подводный поиск</title>
-  <link rel="stylesheet" href="style.css?ui=compact">
-  <script type="module" src="game.js?ui=compact"></script>
+  <link rel="stylesheet" href="style.css?dive=3">
+  <script type="module" src="game.js?dive=3"></script>
 </head>
 <body>
-<main class="expedition">
-  <header class="topbar">
-    <div><h1>Подводный поиск</h1></div>
-    <div class="resources"><div><span>Заряд</span><strong id="energy">240</strong><meter id="energy-meter" min="0" max="240" value="240"></meter></div><div><span>Корпус</span><strong id="hull">100%</strong></div><div><span>Доставлено</span><strong id="delivered">0 / 3</strong></div></div>
-    <button class="quiet" id="restart" type="button">Заново</button>
-  </header>
-  <section class="workspace">
-    <div class="sea-panel">
-      <div class="map-toolbar"><div class="tabs" role="group" aria-label="Режим карты"><button id="sonar-mode" aria-pressed="true">Сонар</button><button id="route-mode" aria-pressed="false">Маршрут</button></div></div>
-      <div class="canvas-wrap"><canvas id="sea" role="img" aria-label="Карта подводной станции, аппарата и точек сканирования"></canvas><div id="map-nodes" aria-label="Известные точки карты"></div><div class="map-caption"><span id="coverage">Карта 0%</span></div></div>
+<svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M18 12a6 6 0 1 1-6-6M12 12l7-7"/><circle cx="12" cy="12" r="1"/><circle cx="6" cy="13" r="1"/></symbol>
+  <symbol id="bolt" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-13h-7z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 3.5 5.5V12q1 7 8.5 10 7.5-3 8.5-10V5.5Z"/><path d="M8 12l3 3 5-6"/></symbol>
+  <symbol id="box" viewBox="0 0 24 24"><path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></symbol>
+  <symbol id="route" viewBox="0 0 24 24"><circle cx="5" cy="18" r="2.8"/><circle cx="19" cy="6" r="2.8"/><path d="M8 18h9a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h9"/></symbol>
+  <symbol id="reset" viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6"/></symbol>
+  <symbol id="question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.8c-1 .4-1 1-1 2M12 17v.1"/></symbol>
+  <symbol id="waves" viewBox="0 0 24 24"><path d="M2 12h3l2-6 4 13 3-16 3 13 2-4h3"/></symbol>
+  <symbol id="focus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></symbol>
+</svg>
+<main>
+  <header>
+    <h1><svg><use href="#radar"/></svg>Подводный поиск</h1>
+    <div class="meters">
+      <div title="Общий заряд сонара и двигателя"><svg><use href="#bolt"/></svg><span>Заряд</span><b id="energy">240</b><i><i id="battery"></i></i></div>
+      <div><svg><use href="#shield"/></svg><span>Корпус</span><b id="hull">100%</b></div>
+      <div><svg><use href="#box"/></svg><span>Трюм</span><b id="cargo-count">0 / 2</b></div>
     </div>
-    <aside class="instruments">
-      <section id="sonar-panel" class="instrument" aria-labelledby="sonar-title"><div class="instrument-head"><h2 id="sonar-title">Сонар</h2><span class="method">Хук — Дживс</span></div>
-        <div class="channels" role="group" aria-label="Канал регистратора"><button data-channel="0" aria-pressed="true">01</button><button data-channel="1" aria-pressed="false">02</button><button data-channel="2" aria-pressed="false">03</button></div>
-        <div class="signal-row"><span>Отклик</span><strong id="signal">—</strong><span id="signal-delta"></span></div><div class="signal-track"><div id="signal-fill"></div></div>
-        <p class="probe-label" id="probe-label">Базовая точка</p>
-        <div class="coordinates"><span id="focus-coords">X 0 · Y 0</span><div class="depth"><button id="depth-up" aria-label="Уменьшить глубину">−</button><span id="depth">Глубина 4</span><button id="depth-down" aria-label="Увеличить глубину">+</button></div></div>
-        <div class="button-row"><button id="recommended">Следующая проба</button><button class="primary" id="scan">Сканировать · 3</button></div>
+    <nav>
+      <button id="help" title="Как играть" aria-label="Как играть"><svg><use href="#question"/></svg></button>
+      <button id="restart" title="Начать заново" aria-label="Начать заново"><svg><use href="#reset"/></svg></button>
+    </nav>
+  </header>
+  <div class="workspace">
+    <section class="chart" aria-label="Карта экспедиции">
+      <canvas id="sea" aria-label="Подводный рельеф, проходы и аппарат"></canvas>
+      <div id="map-nodes"></div>
+      <div class="mission"><small>Задача экспедиции</small><h2>Верни регистраторы на судно</h2>
+        <div class="progress"><div id="delivered"></div><span id="score"></span></div>
+      </div>
+      <div class="key"><span><i class="ship"></i>Судно</span><span><i class="pin"></i>Регистратор</span><span id="sample-key" hidden><i class="sample"></i>Образец</span><span id="flow-key" hidden><i class="flow"></i>Течение</span></div>
+      <div id="coverage"></div>
+    </section>
+    <aside>
+      <div class="tabs" role="group" aria-label="Приборы">
+        <button id="sonar-mode"><svg><use href="#radar"/></svg>Сонар</button>
+        <button id="route-mode"><svg><use href="#route"/></svg>Маршрут</button>
+      </div>
+      <section id="sonar-panel">
+        <div class="line"><h2>Сигнал</h2><span class="method">Хук — Дживс</span></div>
+        <div class="channels" role="group" aria-label="Сигнал регистратора">
+          <button data-channel="0">01</button><button data-channel="1">02</button><button data-channel="2">03</button>
+        </div>
+        <div class="scope">
+          <div class="reading"><strong id="signal"></strong><span id="delta"></span></div>
+          <span id="last-depth"></span><canvas id="wave" aria-label="Сила последнего сигнала"></canvas>
+        </div>
+        <div class="line depth-line">
+          <label for="depth">Глубина<span> поиска</span></label>
+          <div class="stepper"><button id="up" aria-label="Мельче">−</button><output id="depth"></output><button id="down" aria-label="Глубже">+</button></div>
+        </div>
+        <div class="scale" aria-hidden="true"><i id="level"></i></div>
+        <div class="line target"><span id="probe"></span><button class="link" id="recommended">К пробе</button></div>
       </section>
-      <section id="route-panel" class="instrument" aria-labelledby="route-title" hidden><div class="instrument-head"><h2 id="route-title">Навигация</h2><span class="method">Дейкстра</span></div>
-        <label class="field"><span class="sr-only">Цель маршрута</span><select id="destination"><option value="0">Судно</option></select></label>
-        <div class="button-row"><button id="route-step">Шаг</button><button id="route-auto">Построить</button></div>
-        <p id="route-status" class="route-status">Выбери цель.</p><div id="frontier" class="frontier" aria-live="off"></div>
-        <button id="travel" class="wide" disabled>Двигаться</button>
+      <section id="route-panel" hidden>
+        <div class="line"><h2>Куда плыть</h2><span class="method">Дейкстра</span></div>
+        <select id="destination" aria-label="Цель маршрута"></select>
+        <div class="path-data"><small id="cost-label">Расход заряда</small><strong id="cost"></strong><p id="route-status"></p></div>
+        <div id="frontier"></div>
+        <div class="row"><button id="route-step">По шагам</button><button class="link" id="survey" hidden>Разведать проход</button></div>
       </section>
-      <section class="instrument cargo-panel"><div class="instrument-head"><h2>Трюм</h2><span id="cargo-count">0 / 2</span></div><div id="cargo" class="cargo"></div><div class="button-row"><button id="collect" title="Удерживать для погрузки" disabled>Поднять · удерж.</button><button id="unload" disabled>Разгрузить</button></div><div class="loading-track"><div id="loading-fill"></div></div></section>
+      <div class="actions">
+        <div id="cargo"></div>
+        <p id="message" role="status" aria-live="polite"></p>
+        <button id="scan" class="primary"><svg><use href="#focus"/></svg><span id="scan-label">Сканировать</span><span class="fee"><svg><use href="#bolt"/></svg>3</span></button>
+        <button id="travel" class="primary" hidden></button>
+        <button id="collect" class="primary" hidden><span>Удерживай, чтобы поднять</span><i id="loading-fill"></i></button>
+        <button id="unload" class="primary" hidden>Разгрузить на судне</button>
+        <button id="next" class="primary" hidden></button>
+        <button id="secondary" class="link" hidden></button>
+      </div>
     </aside>
-  </section>
-  <footer class="statusbar"><p id="message" role="status" aria-live="polite">Найди и доставь 3 регистратора.</p><button id="help">Помощь</button></footer>
+  </div>
 </main>
-<dialog id="intro"><div class="dialog-content"><h2>Как играть</h2><ol><li>Сонар: «Следующая проба» → «Сканировать».</li><li>Маршрут: выбери цель → «Построить» → «Двигаться».</li><li>Удерживай погрузку. Верни груз на судно.</li></ol><p>Заряд общий. Разведка открывает короткие проходы.</p><p class="controls">WASD / стрелки — движение, E — погрузка.</p><button id="start" class="primary wide">Понятно</button></div></dialog>
-<dialog id="result"><div class="dialog-content"><h2 id="result-title"></h2><p id="result-text"></p><dl id="result-stats"></dl><button id="again" class="primary wide">Заново</button></div></dialog>
+<dialog id="intro">
+  <h2>Как играть</h2>
+  <p>Доставь три регистратора за один заряд. В трюме два места. За образцами можно вернуться, если хватит заряда.</p>
+  <p><b>Сонар.</b> Хук — Дживс ищет самый сильный отклик. Он проверяет точки по очереди вдоль двух осей и по глубине, повторяет удачное смещение и уменьшает шаг, если улучшений нет.</p>
+  <p>Коснись карты для своей пробы. Измени глубину, если сигнал слабый. Каждый импульс открывает проходы и стоит 3 единицы заряда.</p>
+  <p><b>Маршрут.</b> Дейкстра выбирает ближайшую по затратам точку и уточняет цену пути к соседям. Нажми «По шагам», чтобы увидеть расчёт. Течение и груз увеличивают расход.</p>
+  <p>Двигайся по участкам кнопкой или стрелками. Обломки повреждают корпус. Для погрузки удерживай кнопку или E.</p>
+  <form method="dialog"><button class="primary">Продолжить</button></form>
+</dialog>
+<dialog id="result"><h2 id="result-title"></h2><p id="result-text"></p><dl id="result-stats"></dl><button id="again" class="primary">Ещё раз</button></dialog>
 </body>
 </html>
