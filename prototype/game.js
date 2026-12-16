@@ -1,6 +1,6 @@
 import { HookeJeeves, Dijkstra } from './algorithms.js?dive=6';
 import { nodes, edges, items, capacity } from './world.js?dive=1';
-import { createMapRenderer } from './renderer.js?dive=9';
+import { createMapRenderer } from './renderer.js?dive=10';
 
 const $ = id => document.getElementById(id);
 const canvas = $('sea');
@@ -436,7 +436,7 @@ function guide() {
   };
   if(state.moving || aboard() || routeTimer)return;
   if(!state.scans && sonar){
-    reserve.textContent='Проигрыш — поломка корпуса или нехватка заряда на возврат.';
+    reserve.textContent='Береги корпус и оставь заряд на обратный путь.';
     return;
   }
   const travelling=ready && (!sonar || state.survey);

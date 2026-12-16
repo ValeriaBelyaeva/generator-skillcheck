@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#07111a">
   <title>Подводный поиск</title>
-  <link rel="stylesheet" href="style.css?dive=9">
-  <script type="module" src="game.js?dive=9"></script>
+  <link rel="stylesheet" href="style.css?dive=10">
+  <script type="module" src="game.js?dive=10"></script>
 </head>
 <body>
 <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -20,10 +20,9 @@
   <symbol id="focus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></symbol>
 </svg>
 <main>
-  <div class="frame" aria-hidden="true"><i></i><i></i></div>
+
   <header>
-    <div class="instrument">Сканер рельефа</div>
-    <h1>Доставь 3 регистратора на судно <b id="score"></b></h1>
+    <h1><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16"/><path d="M4 19q4-5 10 0t11 0q4-3 8-1M7 25q4-4 9 0t12-1M18 5v8m-4-4 4 4 4-4"/></svg>Подводный поиск</h1>
     <div class="meters">
       <div title="Общий заряд сонара и двигателя"><svg><use href="#bolt"/></svg><span>Заряд</span><b id="energy">216</b><i><i id="battery"></i></i></div>
       <div><svg><use href="#shield"/></svg><span>Корпус</span><b id="hull">100%</b></div>
@@ -38,6 +37,10 @@
     <section class="chart" aria-label="Карта экспедиции">
       <canvas id="sea" aria-label="Подводный рельеф, проходы и аппарат"></canvas>
       <div id="map-nodes"></div>
+      <div class="mission">
+        <span>Цель экспедиции</span>
+        <div>Доставь 3 регистратора на судно <b id="score"></b></div>
+      </div>
       <div class="axes" role="group" aria-label="Вид вдоль оси">
         <svg viewBox="0 0 100 100" aria-hidden="true">
           <line id="axis-X" x1="50" y1="50"/><line id="axis-Y" x1="50" y1="50"/><line id="axis-Z" x1="50" y1="50"/>
@@ -52,7 +55,7 @@
         <button id="zoom-in" aria-label="Приблизить">+</button>
         <button id="view-reset" title="Вернуть исходный ракурс"><svg><use href="#focus"/></svg>Сброс камеры</button>
       </div>
-      <span class="orbit-tip">Тяни, чтобы вращать</span>
+      <span class="orbit-tip">Тяни для вращения · Shift для сдвига</span>
       <div class="key"><span id="obstacle-key" hidden><i>×</i>Обломки</span><span id="recorder-key" hidden><i class="pin"></i>Регистратор</span><span id="sample-key" hidden><i class="sample"></i>Образец</span><span id="flow-key" hidden><i class="flow"></i>Течение</span></div>
     </section>
     <aside>
@@ -62,6 +65,7 @@
       </div>
       <div class="objective"><h2 id="task"></h2><p id="hint"></p></div>
       <section id="sonar-panel">
+        <div class="caption">Канал сигнала</div>
         <div class="channels" role="group" aria-label="Сигнал регистратора">
           <button data-channel="0">01</button><button data-channel="1">02</button><button data-channel="2">03</button>
         </div>
@@ -74,10 +78,10 @@
           <div class="stepper"><button id="up" aria-label="Мельче">−</button><output id="depth"></output><button id="down" aria-label="Глубже">+</button></div>
         </div>
         <div class="scale" aria-hidden="true"><i id="level"></i></div>
-        <div class="line target"><span id="probe"></span><button class="link" id="recommended">К пробе</button></div>
+        <div class="line target"><svg><use href="#focus"/></svg><span id="probe"></span><button class="link" id="recommended">К пробе</button></div>
       </section>
       <section id="route-panel" hidden>
-        <select id="destination" aria-label="Цель маршрута"></select>
+        <label class="caption" for="destination">Цель маршрута</label><select id="destination" aria-label="Цель маршрута"></select>
         <div class="path-data"><small id="cost-label">Расход заряда</small><strong id="cost"></strong><p id="route-status"></p></div>
         <div id="frontier"></div>
         <button id="route-step" class="link">Расчёт по шагам</button>

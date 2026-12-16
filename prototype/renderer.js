@@ -162,11 +162,30 @@ export function createMapRenderer({ canvas, nodes, edges, point, coords, at, mat
   background.width=canvas.width; background.height=canvas.height;
   const c=background.getContext('2d'), {height:h,dpr}=dimensions;
   c.scale(dpr,dpr);
-  c.fillStyle='#000'; c.fillRect(0,0,w,h);
+  const radius=Math.min(w,h)*.43;
+  const cx=w/2,cy=h*.52;
+  const water=c.createRadialGradient(cx,cy,0,cx,cy,radius*1.65);
+  water.addColorStop(0,'#0a3841');
+  water.addColorStop(.6,'#07232e');
+  water.addColorStop(1,'#06131e');
+  c.fillStyle=water; c.fillRect(0,0,w,h);
+  c.save();
+  c.translate(cx,cy);
+  c.strokeStyle='#52d1cf20';
+  c.lineWidth=1;
+  for(const size of [.34,.67,1]){
+    c.beginPath();c.arc(0,0,radius*size,0,Math.PI*2);c.stroke();
+  }
+  for(let i=0;i<120;i++){
+    c.rotate(Math.PI/60);
+    c.strokeStyle=i%5?'#60cecc29':'#60cecc60';
+    c.beginPath();c.moveTo(radius+3,0);c.lineTo(radius+(i%5?6:11),0);c.stroke();
+  }
+  c.restore();
   for(let i=1;i<2300;i++){
     const x=noise(i,1)*w,y=noise(i,3)*h;
     const k=noise(i,2),size=k>.98?1.8:1;
-    c.fillStyle='rgba(190,235,182,'+(.03+k**7*.43)+')';c.fillRect(x,y,size,size);
+    c.fillStyle='rgba(141,223,246,'+(.03+k**7*.43)+')';c.fillRect(x,y,size,size);
   }
   return {lines,dots,background};
 }
@@ -180,7 +199,7 @@ export function createMapRenderer({ canvas, nodes, edges, point, coords, at, mat
     c.setTransform(dpr,0,0,dpr,0,0);
     c.drawImage(mesh.background,0,0,w,h);
     mesh.lines.forEach((lines,i)=>{
-      c.strokeStyle='rgba(169,245,172,'+i/15+')';
+      c.strokeStyle='rgba(72,239,213,'+Math.min(1,i/13)+')';
       c.lineWidth=(w<540 ? .8 : 1.1)+i/20;
       c.beginPath();
       for(const [a,b] of lines){
@@ -189,7 +208,7 @@ export function createMapRenderer({ canvas, nodes, edges, point, coords, at, mat
       }
       c.stroke();
     });
-    c.fillStyle='#cdffc161';
+    c.fillStyle='#71ffeb80';
     for(const dot of mesh.dots){
       const p=projectSurface(dot);
       c.fillRect(p.x,p.y,1.4,1.4);
@@ -207,7 +226,7 @@ export function createMapRenderer({ canvas, nodes, edges, point, coords, at, mat
   ctx.font=(dimensions.width<540?12:14)+'px monospace';
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
   const w=ctx.measureText(text).width+16,x=Math.max(w/2+3,Math.min(dimensions.width-w/2-3,p.x)),y=p.y+offset;
-  ctx.fillStyle='#000000d6';ctx.fillRect(x-w/2,y-10,w,20);
+  ctx.fillStyle='#04151de8';ctx.beginPath();ctx.roundRect(x-w/2,y-11,w,22,6);ctx.fill();
   ctx.fillStyle=color;ctx.fillText(text,x,y);
 }
   function vehicle(now) {
@@ -225,7 +244,7 @@ export function createMapRenderer({ canvas, nodes, edges, point, coords, at, mat
   if(dimensions.width<540)ctx.scale(.74,.74);
   ctx.beginPath();ctx.moveTo(0,-16);ctx.lineTo(14,11);ctx.lineTo(0,6);ctx.lineTo(-14,11);ctx.closePath();
   ctx.strokeStyle='#050603';ctx.lineWidth=3;ctx.stroke();
-  ctx.fillStyle='#fff7d6';ctx.shadowColor='#fff5bd88';ctx.shadowBlur=6;ctx.fill();
+  ctx.fillStyle='#ffffff';ctx.shadowColor='#fff5bd88';ctx.shadowBlur=6;ctx.fill();
   ctx.restore();
 }
   const axisButtons = [...document.querySelectorAll('.axes button')];
@@ -261,11 +280,11 @@ export function createMapRenderer({ canvas, nodes, edges, point, coords, at, mat
   const sonar=state.mode==='sonar', small=w<540;
   if(redraw || !terrain)seabed();
   ctx.drawImage(terrain,0,0,w,h);
-  const gold='#ffe7a0',green='#ccf9c9';
+  const gold='#ffd17a',green='#adffff';
   for(const e of edges) if(state.knownEdges.has(e.key)){
     const a=pos(e.a),b=pos(e.b);
     line(a,b,'#000000bc',sonar?3:5);
-    line(a,b,e.blocked?'#ed7969':e.current?'#c2e9ca':sonar?'#acd6a2a3':'#d0efbf',sonar?1.2:1.8,e.blocked?[3,5]:sonar?[5,4]:[]);
+    line(a,b,e.blocked?'#ed7969':e.current?'#80deff':sonar?'#d5fff3d4':'#d3fffb',sonar?1.2:1.8,e.blocked?[3,5]:sonar?[5,4]:[]);
     if(e.blocked){
       const x=(a.x+b.x)/2,y=(a.y+b.y)/2;
       for(const k of [-1,1])line({x:x-5,y:y-5*k},{x:x+5,y:y+5*k},'#ff877b',2.5);
@@ -308,8 +327,8 @@ export function createMapRenderer({ canvas, nodes, edges, point, coords, at, mat
     state.items.slice(0,3).forEach((item,index)=>{
       if(item.found || state.channel===index)return;
       const p=project(...item.hint);
-      ctx.setLineDash([3,5]);ring(p,small?15:23,'#d7c78caa','#0009');ctx.setLineDash([]);
-      label(p,'0'+(index+1),'#d7c78c',0);
+      ctx.setLineDash([3,5]);ring(p,small?15:23,'#ffda94aa','#0009');ctx.setLineDash([]);
+      label(p,'0'+(index+1),'#ffda94',0);
     });
   }
   if(sonar && (state.survey || !current().found || !match(state.focus,[...coords(current().node),current().depth]))){
@@ -343,7 +362,7 @@ export function createMapRenderer({ canvas, nodes, edges, point, coords, at, mat
       const f={x:p.x,y:p.y+(z-4)*(small?9:15)};
       if(z!==4)line(p,f,gold,1.4,[3,3]);
       const size=small?10:14;
-      ring(f,size,'#ffe6a9','#100d0480',1.3);
+      ring(f,size,'#ffc763','#100d0480',1.3);
       for(const d of [-1,1]){
         line({x:f.x+d*size*.65,y:f.y},{x:f.x+d*size*1.5,y:f.y},gold,1.4);
         line({x:f.x,y:f.y+d*size*.65},{x:f.x,y:f.y+d*size*1.5},gold,1.4);
@@ -360,7 +379,7 @@ export function createMapRenderer({ canvas, nodes, edges, point, coords, at, mat
       ctx.save();
       ctx.translate(centre.x,centre.y);
       ctx.rotate(Math.atan2(camera.down[2],camera.right[2])+Math.PI/2);
-      ring({x:0,y:0},age*sx*1.75,'rgba(203,255,190,'+(1-age)+')','rgba(149,255,137,'+(.085*(1-age))+')',1.5,sy/sx);
+      ring({x:0,y:0},age*sx*1.75,'rgba(118,255,238,'+(1-age)+')','rgba(74,245,220,'+(.085*(1-age))+')',1.5,sy/sx);
       ctx.restore();
       ctx.globalAlpha=1-age;
       for(const edge of pulse.fresh)line(pos(edge.a),pos(edge.b),edge.blocked?'#ff826d':green,3);
