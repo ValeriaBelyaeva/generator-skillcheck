@@ -32,7 +32,7 @@ let terrain;
 
 function point(id) { return nodes[id]; }
 function distance(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
-function message(text) { $('message').textContent = text; }
+function message(text = '') { $('message').textContent = text; }
 function tone(frequency, duration = .12) {
   if (!audioContext) return;
   const osc = audioContext.createOscillator();
@@ -97,7 +97,7 @@ function reset() {
     moving:null, ended:false, comparison:null, survey:false
   };
   terrain = pulse = null;
-  message('Сканируй отмеченную точку, чтобы поймать первый сигнал.');
+  message();
   resize(); sync();
 }
 function selectChannel(id) {
@@ -105,17 +105,12 @@ function selectChannel(id) {
   state.mode = 'sonar'; state.survey = false;
   const item = current();
   state.focus = item.found ? [...coords(item.node),item.depth] : state.searches[id].next();
-  message(item.delivered ? 'Уже на судне.' : item.collected ? 'Регистратор в трюме.' : item.found ? 'Сигнал найден. Забери регистратор.' : 'Сканируй метку или выбери свою точку на карте.');
+  message(item.delivered ? 'На судне' : item.collected ? 'В трюме' : '');
   sync();
 }
 function aim(focus) {
   state.focus = focus;
-  const next = state.searches[state.channel].next();
-  if (!state.survey && match(next,focus) && !current().found) {
-    state.survey = false;
-    message('Метка показывает следующую пробу метода.');
-  } else if (state.survey) message('Сканируй эту точку, чтобы обновить путь.');
-  else message('Своя точка. Импульс проверит сигнал и откроет проходы.');
+  message();
   sync();
 }
 function scan() {
@@ -131,30 +126,18 @@ function scan() {
   const proposal = !state.survey && !item.found && match(hj.next(),state.focus);
   const before = state.path.length > 1 ? pathCost() : null;
   const wasSurvey = state.survey;
-  const prior = item.readings.at(-1);
   item.readings.push({focus:[...state.focus],signal});
-  let note;
-  if (proposal) {
-    const result = hj.observe(signal);
-    note = result.reason;
-    if (hj.phase === 'pattern') note = 'Сигнал усилился. Повтори удачное смещение.';
-    else if (hj.phase === 'explore' && hj.axis === 2) note = 'Теперь проверь глубину. Чем ближе фокус к цели, тем сильнее сигнал.';
-    else if (!prior) note = 'Есть отклик. Проверь соседнюю точку по X.';
-    else if (prior.focus[2] !== z && prior.focus[0] === x && prior.focus[1] === y)
-      note = signal > prior.signal ? 'На этой глубине сигнал сильнее.' : 'Здесь сигнал слабее. Проверь другую точку.';
-  } else {
-    state.surveyScans++;
-    note = 'Проба сохранена. Можно вернуться к поиску.';
-  }
+  let note = '';
+  if (proposal) hj.observe(signal);
+  else state.surveyScans++;
   const added = reveal(state.focus);
   pulse = {focus:[...state.focus],time:performance.now()};
   const found = !item.found && d <= .6;
   if (found) {
     item.found = true;
-    note = item.name + ' найден. Построй путь к нему.';
     if (!wasSurvey) { clearRoute(); state.destination = item.node; }
   } else if (proposal && hj.next()) state.focus = hj.next();
-  else if (!proposal && !wasSurvey) note = added ? 'Открыты новые участки. Вернись к пробе или продолжай разведку.' : 'Участок уже изучен. Выбери другую точку.';
+  else if (!proposal && !wasSurvey && !added) note = 'Участок уже изучен';
   tone(found ? 750 : 240+signal*3,found ? .32 : .17);
   state.survey = false;
   if (wasSurvey || (before !== null && added && !found)) {
@@ -172,7 +155,7 @@ function preferredGoal() {
 function chooseGoal(id) {
   clearRoute(); state.comparison = null;
   state.mode = 'route'; state.survey = false; state.destination = id;
-  message(id === state.position ? 'Выбери другую точку на карте.' : 'Построй путь или проследи расчёт по шагам.');
+  message(id === state.position ? 'Выбери цель на карте' : '');
   sync();
 }
 function navigate(id) {
@@ -183,7 +166,7 @@ function explorePassage() {
   const a = point(state.position), b = point(state.destination);
   const focus = [Math.round((a.x+b.x)/2),Math.round((a.y+b.y)/2),state.focus[2]];
   state.mode = 'sonar'; state.survey = true; state.focus = focus;
-  message('Выбери точку между проходами. После импульса маршрут пересчитается.');
+  message('Выбери точку разведки');
   sync();
 }
 function startRoute() {
@@ -196,20 +179,18 @@ function routeStep() {
   const search = state.search;
   const update = search.step();
   if (!search.done) {
-    message('Сначала проверяем точку с наименьшим расходом заряда.');
-    state.routeInfo = point(update.id).name+' · '+(update.changes.length ? 'Уточнено: '+update.changes.map(c => point(c.to).name+' '+fmt(c.distance)).join(', ') : 'Без изменений');
+    message();
+    state.routeInfo = point(update.id).name+' · '+(update.changes.length ? update.changes.map(c => point(c.to).name+' '+fmt(c.distance)).join(', ') : 'Без изменений');
   } else {
     clearInterval(routeTimer); routeTimer = null;
     state.path = search.path();
     if (search.found) {
       const cost = pathCost(), old = state.comparison;
       state.routeInfo = old !== null ? 'Было '+fmt(old)+' · импульс 3 · '+(old-cost>3 ? 'экономия '+fmt(old-cost-3) : 'без экономии') : 'Участков до цели: '+(state.path.length-1);
-      message(cost > state.energy ? 'Не хватает заряда. Разведай другой проход.' :
-        old !== null ? (cost < old ? 'Нашёлся более короткий путь.' : 'Новые данные не сократили путь.') :
-        'Можно плыть или поискать короткий проход.');
+      message(cost > state.energy ? 'Не хватает заряда' : '');
     } else {
       state.routeInfo = 'Нет известного прохода';
-      message('Просканируй разрыв между открытыми участками.');
+      message();
     }
     state.comparison = null;
   }
@@ -223,17 +204,17 @@ function buildRoute() {
 function move(to) {
   if (state.ended || state.moving || loadTimer || routeTimer) return;
   const edge = edgeBetween(state.position,to);
-  if (!edge || !state.knownEdges.has(edge.key)) return message('Сначала открой проход сонаром.');
+  if (!edge || !state.knownEdges.has(edge.key)) return message('Проход не разведан');
   if (edge.blocked) {
     state.hull = Math.max(0,state.hull-15); state.energy -= 2; state.spentMove += 2;
     message('Столкновение. Корпус −15%, заряд −2.'); tone(90,.25); sync(); checkEnergy(); return;
   }
   const cost = edgeCost(edge);
-  if (state.energy < cost) return message('На этот переход не хватает заряда.');
+  if (state.energy < cost) return message('Не хватает заряда');
   state.mode = 'route'; state.survey = false;
   state.energy -= cost; state.spentMove += cost;
   state.moving = {from:state.position,to,start:performance.now(),duration:edge.current?1000:590};
-  message(edge.current ? 'Встречное течение увеличивает расход.' : 'Идём к точке «'+point(to).name+'».');
+  message(edge.current ? 'Встречное течение' : '');
   sync();
 }
 function arrived() {
@@ -243,10 +224,7 @@ function arrived() {
   state.search = null;
   const item = at(state.position);
   state.routeInfo = 'Участков до цели: '+Math.max(0,state.path.length-1);
-  message(aboard() ? 'Груз можно передать на судно.' :
-    item && state.cargo.length < 2 ? (item.required ? 'Регистратор рядом. Удерживай кнопку погрузки.' : 'Образец займёт место в трюме. Можно плыть дальше.') :
-    state.path.length > 1 ? 'Следующий участок — '+point(state.path[1]).name+'.' :
-    state.cargo.length === 2 ? 'Трюм полон. Вернись на судно.' : 'Ты у точки «'+point(state.position).name+'».');
+  message(item && !item.required && state.cargo.length < 2 ? 'Образец займёт одно место' : '');
   sync(); checkEnergy();
 }
 function stopCollect() {
@@ -264,7 +242,7 @@ function beginCollect() {
     const goal = state.destination;
     clearRoute(); state.mode = 'route';
     state.destination = state.cargo.length === 2 ? 0 : goal !== state.position ? goal : preferredGoal();
-    message(state.cargo.length === 2 ? 'Трюм полон. Вернись на судно.' : 'Груз на борту. Можно взять ещё один или вернуться.');
+    message(state.cargo.length === 2 ? 'Трюм полон' : '');
     sync(); checkEnergy();
   },40);
 }
@@ -273,7 +251,7 @@ function unload() {
   state.cargo = []; clearRoute(); tone(700,.25);
   if (state.items.filter(i => i.required && i.delivered).length === 3) { sync(); return end(true); }
   if (remaining() >= 0) selectChannel(remaining()); else chooseGoal(preferredGoal());
-  message('Груз доставлен. Заряд на следующий рейс остался прежним.');
+  message('Груз доставлен');
   sync(); checkEnergy();
 }
 function checkEnergy() {
@@ -283,8 +261,8 @@ function checkEnergy() {
 }
 function end(won,why) {
   state.ended = true; clearInterval(routeTimer); stopCollect();
-  $('result-title').textContent = won ? 'Все регистраторы спасены' : 'Связь потеряна';
-  $('result-text').textContent = won ? 'Данные станции доставлены на судно.' : why;
+  $('result-title').textContent = won ? 'Регистраторы доставлены' : 'Связь потеряна';
+  $('result-text').textContent = won ? '' : why;
   const stats = [['На судне',state.items.filter(i=>i.required && i.delivered).length+' / 3'],['Образцы',state.items.filter(i=>!i.required && i.delivered).length],['Сонар',state.spentScan],['Движение',fmt(state.spentMove)],['Остаток заряда',fmt(Math.max(0,state.energy))]];
   $('result-stats').replaceChildren(...stats.flatMap(([label,value]) => {
     const dt=document.createElement('dt'), dd=document.createElement('dd');
@@ -313,13 +291,13 @@ function controls() {
   if (sonar) {
     if (current().found && !state.survey && match(state.focus,[...coords(current().node),current().depth])) {
       if (current().collected) {
-        if (state.cargo.length) action('next','Вернуться на судно',home);
-        else if (next >= 0) action('next','Искать следующий сигнал',continueSearch);
-        else action('next','К найденному грузу',() => navigate(preferredGoal()));
+        if (state.cargo.length) action('next','К судну',home);
+        else if (next >= 0) action('next','Следующий сигнал',continueSearch);
+        else action('next','К грузу',() => navigate(preferredGoal()));
       } else if (current().node === state.position && canLoad) action('collect');
-      else if (state.cargo.length === 2) action('next','Вернуться на судно',home);
+      else if (state.cargo.length === 2) action('next','К судну',home);
       else action('next','Проложить путь',() => navigate(current().node));
-      if (next >= 0 && !current().collected && state.cargo.length<2) action('secondary','Искать следующий сигнал',continueSearch);
+      if (next >= 0 && !current().collected && state.cargo.length<2) action('secondary','Следующий сигнал',continueSearch);
     } else {
       action('scan');
       $('scan-label').textContent = state.survey ? 'Разведать' : 'Сканировать';
@@ -329,25 +307,25 @@ function controls() {
     action('unload');
     if (path.length > 1) action('secondary','Продолжить путь',go);
   } else if (canLoad && path.length>1 && !item.required) {
-    action('travel','Плыть дальше · '+fmt(edgeCost(edgeBetween(path[0],path[1])))+' ⚡',go);
+    action('travel','Плыть · '+fmt(edgeCost(edgeBetween(path[0],path[1])))+' ⚡',go);
     action('collect');
   } else if (canLoad && (goal === state.position || path.length > 1)) {
     action('collect');
-    if (path.length > 1) action('secondary','Пропустить и плыть дальше',go);
+    if (path.length > 1) action('secondary','Пропустить',go);
     else if (!item.required) action('secondary','Продолжить поиск',() => selectChannel(next < 0 ? state.channel : next));
   } else if (path.length > 1) {
-    action('travel','Плыть дальше · '+fmt(edgeCost(edgeBetween(path[0],path[1])))+' ⚡',go);
-    if (state.cargo.length && goal !== 0) action('secondary','Вернуться на судно',home);
+    action('travel','Плыть · '+fmt(edgeCost(edgeBetween(path[0],path[1])))+' ⚡',go);
+    if (state.cargo.length && goal !== 0) action('secondary','К судну',home);
   } else if (state.search?.done && !state.search.found) {
     action('next','Разведать проход',explorePassage);
   } else if (goal !== state.position && !state.search) {
     action('next',goal === 0 ? 'Путь к судну' : 'Проложить путь',buildRoute);
-    if (state.cargo.length < 2 && next >= 0) action('secondary','Искать следующий сигнал',continueSearch);
+    if (state.cargo.length < 2 && next >= 0) action('secondary','Следующий сигнал',continueSearch);
   } else if (state.search && !state.search.done) {
     action('next','Завершить расчёт',() => { routeTimer=setInterval(routeStep,155); routeStep(); });
-  } else if (state.cargo.length) action('next','Вернуться на судно',home);
+  } else if (state.cargo.length) action('next','К судну',home);
   else if (next >= 0) action('next','К сонару',continueSearch);
-  else action('next','К найденному грузу',() => navigate(preferredGoal()));
+  else action('next','К грузу',() => navigate(preferredGoal()));
 }
 function sync() {
   const sonar = state.mode === 'sonar', busy = !!(state.moving || routeTimer);
@@ -359,11 +337,10 @@ function sync() {
   $('battery').style.width = Math.max(0,state.energy/2.4)+'%';
   $('energy').classList.toggle('low',state.energy<40);
   $('hull').textContent = state.hull+'%'; $('hull').classList.toggle('low',state.hull<35);
-  $('score').textContent = count+' из 3';
-  $('delivered').replaceChildren(...[0,1,2].map(n=>{const bar=document.createElement('i'); if(n<count) bar.className='done'; return bar;}));
+  $('score').textContent = count+' / 3';
   $('cargo-count').textContent = state.cargo.length+' / 2';
   $('cargo').textContent = state.cargo.map(id=>state.items.find(i=>i.id===id).name).join(' · ');
-  $('coverage').textContent = 'Карта '+Math.round(state.knownEdges.size/edges.length*100)+'%';
+  $('recorder-key').hidden = !state.items.some(i=>i.required && i.found && !i.collected);
   $('sample-key').hidden = !state.items.some(i=>!i.required && i.found && !i.collected);
   $('flow-key').hidden = !edges.some(e=>e.current && state.knownEdges.has(e.key));
   for (const id of ['sonar','route']) {
@@ -381,7 +358,7 @@ function sync() {
   $('signal').textContent = last ? fmt(last.signal)+'%' : '— %';
   const change = previous ? last.signal-previous.signal : 0;
   $('delta').textContent = previous ? (change>0?'+':'')+fmt(change)+' п.п.' : '';
-  $('last-depth').textContent = last ? 'Замер на глубине '+fmt(last.focus[2]) : '';
+  $('last-depth').textContent = last && last.focus[2] !== state.focus[2] ? 'Замер на глубине '+fmt(last.focus[2]) : '';
   $('delta').classList.toggle('negative',change<0);
   $('depth').textContent = fmt(state.focus[2]);
   $('level').style.left = state.focus[2]*10+'%';
@@ -390,8 +367,8 @@ function sync() {
   const located = item.found && match(state.focus,[...coords(item.node),item.depth]);
   $('recommended').hidden = state.survey || suggested || located;
   $('recommended').textContent = item.found ? 'К цели' : 'К пробе';
-  const phase = hj.phase==='base' ? 'Первая проба' : hj.phase==='pattern' ? 'По образцу' : ['X','Y','Глубина'][hj.axis]+(hj.sign>0?' +':' −')+fmt(hj.stepSize);
-  $('probe').textContent = suggested ? phase+'  ·  X '+fmt(state.focus[0])+'  Y '+fmt(state.focus[1]) : located ? item.name : 'X '+fmt(state.focus[0])+'  Y '+fmt(state.focus[1]);
+  const phase = hj.phase==='base' ? '' : hj.phase==='pattern' ? 'По образцу' : ['X','Y','Глубина'][hj.axis]+(hj.sign>0?' +':' −')+fmt(hj.stepSize);
+  $('probe').textContent = located ? item.name : (suggested && phase ? phase+'  ·  ' : '')+'X '+fmt(state.focus[0])+'  Y '+fmt(state.focus[1]);
   if (!sonar) {
     const dest = $('destination');
     const order = id => at(id)?.required ? 0 : id===0 ? 1 : at(id) ? 2 : 3;
@@ -420,7 +397,7 @@ function setMode(mode) {
     else selectChannel(current().found && remaining()>=0 ? remaining() : state.channel);
   } else if (state.survey || state.path.length>1 || state.search) {
     state.mode='route'; state.survey=false;
-    message('Выбери цель или следуй проложенному пути.'); sync();
+    message(); sync();
   } else chooseGoal(preferredGoal());
 }
 function updateMapNodes() {
@@ -625,7 +602,6 @@ function draw(now) {
       line({x:f.x,y:f.y+d*9},{x:f.x,y:f.y+d*23},orange,1.6);
     }
     ring(f,3,null,orange);
-    if(!item.found || state.survey)label(f,state.survey?'Разведка':'Сигнал 0'+(state.channel+1),orange,-37);
   }
   if(sonar)drawWave(now);
   if(pulse){
@@ -659,11 +635,11 @@ $('help').onclick=()=>$('intro').showModal();
 $('result').oncancel=e=>e.preventDefault();
 canvas.onclick=e=>{
   if(state.moving || routeTimer || state.ended)return;
-  if(state.mode==='route')return message('Выбери отмеченную точку или цель в списке.');
+  if(state.mode==='route')return message('Выбери точку маршрута');
   const {width,height,sx,sy}=dimensions;
   const a=(e.offsetX-width/2)/sx,b=(e.offsetY-height*.555)/sy;
   const x=Math.round(10+2*(a+b)),y=Math.round(8+1.5*(b-a));
-  if(x<0 || x>20 || y<0 || y>16)return message('За пределами района поиска.');
+  if(x<0 || x>20 || y<0 || y>16)return message('Вне карты');
   aim([x,y,state.focus[2]]);
 };
 document.addEventListener('keydown',e=>{
