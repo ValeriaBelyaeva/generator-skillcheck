@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#000000">
   <title>Подводный поиск</title>
-  <link rel="stylesheet" href="style.css?dive=5">
-  <script type="module" src="game.js?dive=5"></script>
+  <link rel="stylesheet" href="style.css?dive=6">
+  <script type="module" src="game.js?dive=6"></script>
 </head>
 <body>
 <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -23,9 +23,9 @@
   <div class="frame" aria-hidden="true"><i></i><i></i></div>
   <header>
     <div class="instrument">Сканер рельефа</div>
-    <h1>Регистраторы на судне <b id="score"></b></h1>
+    <h1>Доставь 3 регистратора на судно <b id="score"></b></h1>
     <div class="meters">
-      <div title="Общий заряд сонара и двигателя"><svg><use href="#bolt"/></svg><span>Заряд</span><b id="energy">240</b><i><i id="battery"></i></i></div>
+      <div title="Общий заряд сонара и двигателя"><svg><use href="#bolt"/></svg><span>Заряд</span><b id="energy">216</b><i><i id="battery"></i></i></div>
       <div><svg><use href="#shield"/></svg><span>Корпус</span><b id="hull">100%</b></div>
       <div><svg><use href="#box"/></svg><span>Трюм</span><b id="cargo-count">0 / 2</b></div>
     </div>
@@ -38,13 +38,14 @@
     <section class="chart" aria-label="Карта экспедиции">
       <canvas id="sea" aria-label="Подводный рельеф, проходы и аппарат"></canvas>
       <div id="map-nodes"></div>
-      <div class="key"><span id="recorder-key" hidden><i class="pin"></i>Регистратор</span><span id="sample-key" hidden><i class="sample"></i>Образец</span><span id="flow-key" hidden><i class="flow"></i>Течение</span></div>
+      <div class="key"><span id="obstacle-key" hidden><i>×</i>Обломки</span><span id="recorder-key" hidden><i class="pin"></i>Регистратор</span><span id="sample-key" hidden><i class="sample"></i>Образец</span><span id="flow-key" hidden><i class="flow"></i>Течение</span></div>
     </section>
     <aside>
       <div class="tabs" role="group" aria-label="Приборы">
         <button id="sonar-mode" title="Поиск по методу Хука — Дживса"><svg><use href="#radar"/></svg>Сонар</button>
         <button id="route-mode" title="Маршрут по алгоритму Дейкстры"><svg><use href="#route"/></svg>Маршрут</button>
       </div>
+      <div class="objective"><h2 id="task"></h2><p id="hint"></p></div>
       <section id="sonar-panel">
         <div class="channels" role="group" aria-label="Сигнал регистратора">
           <button data-channel="0">01</button><button data-channel="1">02</button><button data-channel="2">03</button>
@@ -64,15 +65,20 @@
         <select id="destination" aria-label="Цель маршрута"></select>
         <div class="path-data"><small id="cost-label">Расход заряда</small><strong id="cost"></strong><p id="route-status"></p></div>
         <div id="frontier"></div>
-        <div class="row"><button id="route-step">По шагам</button><button class="link" id="survey" hidden>Разведать проход</button></div>
+        <button id="route-step" class="link">Расчёт по шагам</button>
       </section>
       <div class="actions">
         <div id="cargo"></div>
+        <div id="reserve"></div>
         <p id="message" role="status" aria-live="polite"></p>
+        <div id="directions" hidden>
+          <button id="minus"></button><button id="plus"></button>
+        </div>
+        <button id="survey" hidden>Проверить проход · 3 ⚡︎</button>
         <button id="scan" class="primary"><svg><use href="#focus"/></svg><span id="scan-label">Сканировать</span><span class="fee"><svg><use href="#bolt"/></svg>3</span></button>
         <button id="travel" class="primary" hidden></button>
-        <button id="collect" class="primary" hidden><span>Поднять (удерживать)</span><i id="loading-fill"></i></button>
-        <button id="unload" class="primary" hidden>Разгрузить</button>
+        <button id="collect" class="primary" hidden><span>Удерживай, чтобы поднять</span><i id="loading-fill"></i></button>
+        <button id="unload" class="primary" hidden>Выгрузить на судно</button>
         <button id="next" class="primary" hidden></button>
         <button id="secondary" class="link" hidden></button>
       </div>
@@ -81,10 +87,12 @@
 </main>
 <dialog id="intro">
   <h2>Как играть</h2>
-  <p>Доставь три регистратора за один заряд. В трюме два места.</p>
-  <p><b>Сонар.</b> Метод Хука — Дживса предлагает следующую точку по силе сигнала. Можно выбрать свою на карте и изменить глубину.</p>
-  <p><b>Маршрут.</b> Дейкстра ищет самый дешёвый путь по открытым проходам. Дополнительный скан стоит 3 единицы заряда и может открыть короткий путь.</p>
-  <p>Движение — стрелки или кнопка. Подъём груза — удерживать E или кнопку.</p>
+  <p>Найди три регистратора и выгрузи их на судне. В трюм помещаются два. Подзарядки между рейсами нет.</p>
+  <p><b>Сонар.</b> 01–03 — разные регистраторы. При 100% появится ◆. По методу Хука — Дживса проверяй соседние точки вдоль X, Y и по глубине. Если сигнал ослаб, проверь другую сторону. При успехе повтори смещение.</p>
+  <p><b>Карта.</b> Нажми на любую точку для своего замера. Один скан стоит 3 и открывает проходы. Цветной пунктир показывает новые участки для каждой пробы.</p>
+  <p><b>Маршрут.</b> Дейкстра ищет путь с минимальным расходом по известным проходам. Пунктир с вопросом — возможный срез. Там могут быть обломки или течение.</p>
+  <p><b>Груз.</b> Подними его удержанием кнопки или E. Каждое занятое место добавляет 12% к базовой цене движения. Образцы — необязательный груз.</p>
+  <p><b>Поражение.</b> Не хватило заряда вернуться или разбит корпус. Стрелки двигают аппарат вручную. Удар об обломки отнимает 15% прочности и 2 заряда.</p>
   <form method="dialog"><button class="primary">Продолжить</button></form>
 </dialog>
 <dialog id="result"><h2 id="result-title"></h2><p id="result-text"></p><dl id="result-stats"></dl><button id="again" class="primary">Ещё раз</button></dialog>

@@ -8,14 +8,15 @@ export class HookeJeeves {
     this.bestValue = -Infinity;
     this.axis = 0;
     this.sign = 1;
+    this.reverse = false;
     this.phase = 'base';
     this.done = false;
   }
-  next() {
+  next(sign = this.sign) {
     if (this.done) return null;
     if (this.phase === 'base' || this.phase === 'pattern') return [...this.point];
     const p = [...this.point];
-    p[this.axis] += this.sign * this.stepSize;
+    p[this.axis] += sign * this.stepSize;
     return p;
   }
   label() {
@@ -24,8 +25,8 @@ export class HookeJeeves {
     if (this.phase === 'pattern') return 'Движение по образцу';
     return `Проба по ${['X', 'Y', 'глубине'][this.axis]}${this.sign > 0 ? ' +' : ' −'}`;
   }
-  observe(value) {
-    const sampled = this.next();
+  observe(value, sign = this.sign) {
+    const sampled = this.next(sign);
     if (value > this.bestValue) {
       this.bestValue = value;
       this.best = [...sampled];
@@ -49,10 +50,12 @@ export class HookeJeeves {
       this.point = sampled;
       this.value = value;
       accepted = true;
-    } else if (this.sign === 1) {
-      this.sign = -1;
+    } else if (!this.reverse) {
+      this.reverse = true;
+      this.sign = -sign;
       return { accepted, reason: 'Сигнал не вырос. Проверим противоположную сторону.' };
     }
+    this.reverse = false;
     this.axis += 1;
     this.sign = 1;
     if (this.axis < 3) return { accepted, reason: accepted ? 'Сигнал вырос. Сместили точку и проверяем следующую ось.' : 'Улучшения нет. Переходим к следующей оси.' };

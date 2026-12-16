@@ -128,3 +128,43 @@ dd{font-family:var(--mono)}
  #cargo{font-size:13px}
 }
 @media(max-width:370px){#sonar-panel{column-gap:8px}.stepper{gap:2px}.stepper button{width:24px}.reading>span:first-child{display:none}.meters svg{display:none}.target{font-size:11px}}
+#obstacle-key i{font:18px/8px var(--mono);color:#ff826d}
+.marker{width:24px;height:24px}
+aside{gap:16px}
+.objective h2{color:var(--text);font-size:20px;line-height:1.16}
+#hint{margin-top:7px;color:#d4cbab;font-size:15px;line-height:1.32}
+#hint:empty,#reserve:empty{display:none}
+#reserve{font-size:14px;color:#cfc5a3}
+#reserve .line{margin:2px 0}
+#reserve b{font:600 14px var(--mono);color:var(--green)}
+#reserve .negative b{color:inherit}
+#directions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#directions button{padding:9px 2px;flex-direction:column;gap:4px;background:#1a190e;border-color:#ab9e6d;color:var(--text);font:600 16px var(--mono)}
+#directions #minus{color:#b6defb;border-color:#769eb6;background:#0b141a}
+#directions #minus span{color:#a6c8dc}
+#directions #minus:hover{background:#152c38}
+#directions button:hover,#survey:hover{background:#39341f}
+#directions span{font:13px/1.2 "Arial Narrow",Arial,sans-serif;color:var(--gold)}
+#survey{border:1px dashed var(--gold);background:#131209}
+#route-step{margin:5px 0 0;padding:0;min-height:25px;text-decoration:underline;text-underline-offset:3px}
+#secondary{min-height:38px;border:1px solid var(--line);font-size:15px}
+.path-data{margin:13px 0 8px}
+.path-data small{display:inline;margin-right:10px}
+#route-status{margin:3px 0}
+.target{margin-top:8px}
+.depth-line,.reading{margin-top:14px}
+@media(min-width:801px) and (max-width:1070px){.workspace{grid-template-columns:minmax(0,1fr) 279px}h1{font-size:13px}}
+@media(max-width:800px){
+ .workspace,.workspace.routing{grid-template-rows:clamp(232px,41svh,97vw) auto}
+ aside{gap:10px;padding:7px 4px 5px}
+ .objective h2{font-size:17px}
+ #hint{font-size:14px;margin-top:3px}
+ .reading,.depth-line,.target,.path-data{margin:0}
+ .path-data small{display:block;font-size:12px;margin:0}
+ #route-panel select:has(+.path-data[hidden]){grid-column:1/-1}#route-step{grid-column:1/-1;margin:0;justify-self:start}
+ #reserve{font-size:13px;display:flex;gap:4px 15px;flex-wrap:wrap}
+ #reserve b{font-size:13px}
+ #directions button{padding:6px 2px}
+ .key{gap:9px}
+}
+@media(max-width:800px) and (max-height:740px){.workspace,.workspace.routing{grid-template-rows:clamp(215px,36svh,280px) auto}.key{bottom:0}aside{gap:7px}}
