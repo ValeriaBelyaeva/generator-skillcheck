@@ -122,10 +122,10 @@ dd{font-family:var(--mono)}
 .path-data{margin:13px 0 8px}
 .path-data small{display:inline;margin-right:10px}
 #route-status{margin:3px 0}
-.chart,#sea,.chart .node{touch-action:none;user-select:none;cursor:grab}
+.chart,#sea,.chart .node{touch-action:none;user-select:none;cursor:crosshair}
 .chart .node:enabled{cursor:pointer}
 .chart.orbiting,.chart.orbiting *{cursor:grabbing}
-.axes{position:absolute;bottom:16px;right:18px;width:108px;aspect-ratio:1;touch-action:manipulation}
+.axes{cursor:grab;position:absolute;bottom:16px;right:18px;width:108px;aspect-ratio:1;touch-action:manipulation}
 .axes svg{position:absolute;width:100%;height:100%;stroke:#469959;stroke-width:2}
 .axes button{position:absolute;translate:-50% -50%;width:30px;min-height:30px;padding:0;font:12px var(--pixel);color:var(--green);background:var(--key)}
 .axes button:is(:hover,[aria-pressed=true]){background:var(--green);color:#000}

@@ -1,6 +1,6 @@
 import { HookeJeeves, Dijkstra } from './algorithms.js?dive=6';
 import { nodes, edges, items, capacity } from './world.js?dive=1';
-import { createMapRenderer } from './renderer.js?dive=11';
+import { createMapRenderer } from './renderer.js?dive=12';
 
 const $ = id => document.getElementById(id);
 const canvas = $('sea');

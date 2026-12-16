@@ -1,4 +1,4 @@
-import { createCamera } from './camera.js?dive=9';
+import { createCamera } from './camera.js?dive=12';
 
 export function createMapRenderer({ canvas, nodes, edges, point, coords, at, match, fmt, covered, choosing, probeName, edgeBetween, isRouteBusy, selectChannel, aim, chooseGoal, probe }) {
   const $ = id => document.getElementById(id);
@@ -70,16 +70,16 @@ export function createMapRenderer({ canvas, nodes, edges, point, coords, at, mat
 }
   function projectSurface(q) {
   const {width,height,sx}=dimensions;
-  const {right,down,dx,dy}=camera;
-  const z=q.z*2.35;
+  const {right,down,pivot}=camera;
+  const x=q.x-pivot[0], y=q.y-pivot[1], z=q.z*2.35-pivot[2];
   return {
-    x:width/2+dx+2*sx*(q.x*right[0]+q.y*right[1]+z*right[2]),
-    y:height*.52+dy+2*sx*(q.x*down[0]+q.y*down[1]+z*down[2])
+    x:width/2+2*sx*(x*right[0]+y*right[1]+z*right[2]),
+    y:height*.52+2*sx*(x*down[0]+y*down[1]+z*down[2])
   };
 }
   function updateView() {
     const {width,height}=dimensions;
-    dimensions.sx=Math.min(width*.147,height*.157)*camera.zoom;
+    dimensions.sx=camera.pixelsPerUnit(width,height)/2;
     dimensions.sy=dimensions.sx*Math.abs(camera.front[2]);
     updateAxes();
     for(const [button,position] of markers) place(button,position);
