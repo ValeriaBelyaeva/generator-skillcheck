@@ -1,6 +1,6 @@
 import { HookeJeeves, Dijkstra } from './algorithms.js?dive=6';
 import { nodes, edges, items, capacity } from './world.js?dive=1';
-import { createMapRenderer } from './renderer.js?dive=1';
+import { createMapRenderer } from './renderer.js?dive=2';
 
 const $ = id => document.getElementById(id);
 const canvas = $('sea');
@@ -115,6 +115,7 @@ function reset() {
     moving:null, ended:false, comparison:null, survey:false
   };
   renderer.setState(state);
+  renderer.resetView();
   renderer.clear();
   message();
   renderer.resize(); sync();
