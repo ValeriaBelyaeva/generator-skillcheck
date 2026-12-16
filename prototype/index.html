@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#07131e">
+  <meta name="theme-color" content="#000000">
   <title>Подводный поиск</title>
-  <link rel="stylesheet" href="style.css?dive=4">
-  <script type="module" src="game.js?dive=4"></script>
+  <link rel="stylesheet" href="style.css?dive=5">
+  <script type="module" src="game.js?dive=5"></script>
 </head>
 <body>
 <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -17,11 +17,12 @@
   <symbol id="route" viewBox="0 0 24 24"><circle cx="5" cy="18" r="2.8"/><circle cx="19" cy="6" r="2.8"/><path d="M8 18h9a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h9"/></symbol>
   <symbol id="reset" viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6"/></symbol>
   <symbol id="question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.8c-1 .4-1 1-1 2M12 17v.1"/></symbol>
-  <symbol id="waves" viewBox="0 0 24 24"><path d="M2 12h3l2-6 4 13 3-16 3 13 2-4h3"/></symbol>
   <symbol id="focus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></symbol>
 </svg>
 <main>
+  <div class="frame" aria-hidden="true"><i></i><i></i></div>
   <header>
+    <div class="instrument">Сканер рельефа</div>
     <h1>Регистраторы на судне <b id="score"></b></h1>
     <div class="meters">
       <div title="Общий заряд сонара и двигателя"><svg><use href="#bolt"/></svg><span>Заряд</span><b id="energy">240</b><i><i id="battery"></i></i></div>
@@ -48,9 +49,9 @@
         <div class="channels" role="group" aria-label="Сигнал регистратора">
           <button data-channel="0">01</button><button data-channel="1">02</button><button data-channel="2">03</button>
         </div>
-        <div class="scope">
-          <div class="reading"><strong id="signal"></strong><span id="delta"></span></div>
-          <span id="last-depth"></span><canvas id="wave" aria-label="Сила последнего сигнала"></canvas>
+        <div class="reading" aria-live="polite" hidden id="reading">
+          <span>Сигнал</span><strong id="signal"></strong><span id="delta"></span>
+          <span id="last-depth"></span>
         </div>
         <div class="line depth-line">
           <label for="depth">Глубина</label>
