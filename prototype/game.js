@@ -86,14 +86,13 @@ function reset() {
     items: items.map(i => ({ ...i, found: false, collected: false, delivered: false })),
     searches: items.slice(0, 3).map(i => new HookeJeeves(i.hint, 1)),
     cargo: [], destination: 0, search: null, path: [], scans: 0, surveyScans: 0, moves: 0,
-    spentScan: 0, spentMove: 0, lastSignal: null, moving: null, ended: false, tutorial: 0,
+    spentScan: 0, spentMove: 0, lastSignal: null, moving: null, ended: false,
     startedAt: performance.now(), expanded: 0, routePlans: 0, loading: 0
   };
   pulse = null;
   $('signal').textContent = '—'; $('signal-fill').style.width = '0%'; $('signal-delta').textContent = '';
-  $('route-status').textContent = 'Выбери известную точку на карте.';
-  $('scan-explanation').textContent = 'Один импульс уточняет сигнал и раскрывает проходы.';
-  message('Сначала измерь сигнал: нажми «Сканировать».');
+  $('route-status').textContent = 'Выбери цель.';
+  message('Найди и доставь 3 регистратора.');
   sync(); resize();
   document.querySelector('.instruments').scrollTop = 0;
 }
@@ -105,6 +104,8 @@ function recommended() {
 function scan() {
   if (state.ended || state.moving) return;
   if (state.energy < 3) { end(false, 'Заряда не хватило на возвращение.'); return; }
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (Audio) { audioContext ||= new Audio(); audioContext.resume(); }
   state.energy -= 3; state.spentScan += 3; state.scans++;
   const item = state.items[state.channel];
   const target = point(item.node);
@@ -122,17 +123,16 @@ function scan() {
     report = hj.observe(signal).reason;
   } else {
     state.surveyScans++;
-    report = 'Разведочный импульс. Пробы метода сохранены, карта уточнена.';
+    report = 'Разведка. Ход метода сохранён.';
   }
   const added = reveal(state.focus);
   if (d <= .6 && !item.found) {
     item.found = true;
-    report = `${item.name}: координаты определены. Теперь подними его и вернись на судно.`;
+    report = `${item.name} найден.`;
     tone(720, .3);
   } else tone(260 + signal * 2, .2);
   pulse = { focus: [...state.focus], time: performance.now() };
-  message(`${report}${added ? ` Новых участков: ${added}.` : ' Новых проходов нет.'}`);
-  state.tutorial = Math.max(state.tutorial, item.found ? 2 : 1);
+  message(`${report}${added ? ` Новых участков: ${added}.` : ''}`);
   sync(); checkEnergy();
 }
 function selectChannel(channel) {
@@ -162,19 +162,19 @@ function routeStep() {
   const update = state.search.step(); state.expanded++;
   if (update.id !== undefined) {
     const improved = update.changes.map(c => `${point(c.to).name}: ${c.distance.toFixed(1)}`).join('; ');
-    $('route-status').textContent = `Ближайшая точка — ${point(update.id).name}, цена ${update.cost.toFixed(1)}.${improved ? ` Уточнили: ${improved}.` : ''}`;
+    $('route-status').textContent = `${point(update.id).name}: ${update.cost.toFixed(1)}${improved ? ` · ${improved}` : ''}`;
   }
   if (state.search.done) {
     clearInterval(routeTimer); routeTimer = null;
     state.path = state.search.path();
     if (state.search.found) {
       const cost = state.search.distance.get(state.destination);
-      $('route-status').textContent = state.position === state.destination ? 'Аппарат уже в этой точке.' : `Путь найден: ${cost.toFixed(1)} заряда, ${state.path.length - 1} участков. Только по известным проходам.`;
-      if (cost > state.energy) message('На этот путь не хватает заряда. Разведай более короткий проход или возвращайся.');
-      else message('Жёлтая линия — найденный путь. «Пройти участок» перемещает аппарат до следующего прохода.');
+      $('route-status').textContent = state.position === state.destination ? 'Ты на месте.' : `${cost.toFixed(1)} заряда · ${state.path.length - 1} участков`;
+      if (cost > state.energy) message('Не хватает заряда. Ищи короткий проход.');
+      else message('Путь готов.');
     } else {
-      $('route-status').textContent = 'Известного пути нет. Просканируй разрыв между проходами.';
-      message('Дейкстра не использует скрытую карту: неизвестный проход сначала надо открыть сонаром.');
+      $('route-status').textContent = 'Нет пути. Нужна разведка.';
+      message('Открой проходы сонаром.');
     }
   }
   sync();
@@ -187,18 +187,18 @@ function routeAuto() {
 function move(to) {
   if (state.ended || state.moving || loadTimer) return;
   const edge = edgeBetween(state.position, to);
-  if (!edge) { message('Выбери соседний проход или следуй проложенному пути.'); return; }
-  if (!state.knownEdges.has(edge.key)) { message('Проход ещё не обследован. Наведи сонар между этими точками.'); return; }
+  if (!edge) { message('Выбери соседний проход.'); return; }
+  if (!state.knownEdges.has(edge.key)) { message('Проход не обследован.'); return; }
   if (edge.blocked) {
     state.hull = Math.max(0, state.hull - 15); state.energy -= 2;
-    message('Здесь обломки. Корпус повреждён; путь надо обойти.'); tone(90, .25); sync(); checkEnergy(); return;
+    message('Обломки. Корпус −15%.'); tone(90, .25); sync(); checkEnergy(); return;
   }
   const cost = edgeCost(edge);
-  if (state.energy < cost) { message('Для этого участка не хватает заряда. Найди более короткий путь.'); return; }
+  if (state.energy < cost) { message('Не хватает заряда.'); return; }
   state.energy -= cost; state.spentMove += cost; state.moves++;
   state.moving = { from: state.position, to, start: performance.now(), duration: 700 + (edge.current ? 500 : 0), current: edge.current };
   clearInterval(routeTimer); routeTimer = null;
-  message(edge.current ? 'Встречное течение. Расход на этом участке выше.' : `Идём: ${point(to).name}.`);
+  message(edge.current ? 'Встречное течение.' : `Идём: ${point(to).name}.`);
   sync();
 }
 function travel() {
@@ -210,7 +210,7 @@ function beginCollect() {
   const item = availableItem();
   if (!item || state.cargo.length >= 2 || state.moving || state.ended || loadTimer) return;
   state.loading = 0;
-  message('Удерживай «Поднять груз», пока манипулятор закрепляет находку.');
+  message('Погрузка…');
   loadTimer = setInterval(() => {
     state.loading += .08;
     $('loading-fill').style.width = `${Math.min(1, state.loading) * 100}%`;
@@ -218,8 +218,8 @@ function beginCollect() {
       clearInterval(loadTimer); loadTimer = null;
       item.collected = true; state.cargo.push(item.id); state.loading = 0;
       clearRoute(); tone(560, .2);
-      message(`${item.name} в трюме. ${state.cargo.length === 2 ? 'Трюм полон. Вернись на судно для разгрузки.' : 'Можно продолжить сбор или вернуться.'}`);
-      state.tutorial = 3; sync();
+      message(`${item.name} в трюме.${state.cargo.length === 2 ? ' Трюм полон.' : ''}`);
+      sync();
     }
   }, 100);
 }
@@ -228,7 +228,7 @@ function unload() {
   if (state.position !== 0 || !state.cargo.length || state.moving) return;
   for (const id of state.cargo) state.items.find(i => i.id === id).delivered = true;
   state.cargo = []; clearRoute(); tone(650, .2);
-  message('Груз на судне. Заряд не пополняется: оцени, хватит ли его на следующий рейс.');
+  message('Груз доставлен.');
   sync();
   if (state.items.filter(i => i.required && i.delivered).length === 3) end(true);
 }
@@ -252,10 +252,11 @@ function sync() {
   $('energy-meter').value = Math.max(0, state.energy);
   $('hull').textContent = `${state.hull}%`;
   $('delivered').textContent = `${state.items.filter(i => i.required && i.delivered).length} / 3`;
-  $('coverage').textContent = `Проходы раскрыты на ${Math.round(state.knownEdges.size / edges.length * 100)}%`;
+  $('coverage').textContent = `Карта ${Math.round(state.knownEdges.size / edges.length * 100)}%`;
   $('sonar-mode').setAttribute('aria-pressed', state.mode === 'sonar');
   $('route-mode').setAttribute('aria-pressed', state.mode === 'route');
-  $('map-hint').textContent = state.mode === 'sonar' ? 'Выбери точку импульса' : 'Выбери конечную точку пути';
+  $('sonar-panel').hidden = state.mode !== 'sonar';
+  $('route-panel').hidden = state.mode !== 'route';
   for (const button of document.querySelectorAll('[data-channel]')) {
     const i = Number(button.dataset.channel);
     button.setAttribute('aria-pressed', i === state.channel);
@@ -265,7 +266,7 @@ function sync() {
   const hj = state.searches[state.channel];
   $('focus-coords').textContent = `X ${state.focus[0]} · Y ${state.focus[1]}`;
   $('depth').textContent = `Глубина ${state.focus[2]}`;
-  $('probe-label').textContent = state.items[state.channel].found ? 'Регистратор отмечен на карте' : `${hj.label()} · шаг ${hj.stepSize}`;
+  $('probe-label').textContent = state.items[state.channel].found ? 'Найден' : `${hj.label()} · шаг ${hj.stepSize}`;
   $('recommended').disabled = state.items[state.channel].found || hj.done || state.ended;
   $('scan').disabled = state.ended || !!state.moving;
   const previous = String(state.destination);
@@ -280,17 +281,13 @@ function sync() {
   const direct = edgeBetween(state.position, state.destination);
   const canTravel = state.path.length > 1 || (direct && !direct.blocked && state.knownEdges.has(direct.key));
   $('travel').disabled = !canTravel || !!state.moving || state.ended;
-  $('travel').textContent = state.moving ? 'Аппарат движется…' : state.path.length > 1 ? `Пройти участок · ${edgeCost(edgeBetween(state.path[0], state.path[1])).toFixed(1)}` : 'Пройти участок';
+  $('travel').textContent = state.moving ? 'Движение…' : state.path.length > 1 ? `Двигаться · ${edgeCost(edgeBetween(state.path[0], state.path[1])).toFixed(1)}` : 'Двигаться';
   $('route-step').disabled = !!state.moving || state.ended;
   $('route-auto').disabled = !!state.moving || state.ended;
-  $('cargo-count').textContent = `Трюм ${state.cargo.length} / 2`;
-  $('cargo').textContent = state.cargo.length ? state.cargo.map(id => state.items.find(i => i.id === id).name).join(', ') : 'Пусто';
+  $('cargo-count').textContent = `${state.cargo.length} / 2`;
+  $('cargo').textContent = state.cargo.length ? state.cargo.map(id => state.items.find(i => i.id === id).name).join(', ') : '';
   $('collect').disabled = !availableItem() || state.cargo.length >= 2 || !!state.moving || state.ended;
   $('unload').disabled = state.position !== 0 || !state.cargo.length || !!state.moving || state.ended;
-  if (state.tutorial === 0) { $('phase-label').textContent = 'Первый импульс'; $('guidance').textContent = 'Сканируй предложенную точку. Один импульс измеряет отклик регистратора и открывает участок карты.'; }
-  else if (state.tutorial === 1) { $('phase-label').textContent = 'Поиск сигнала'; $('guidance').textContent = '«К пробе метода» выбирает следующую точку Хука — Дживса. Можно сканировать в стороне, чтобы открыть короткий проход.'; }
-  else if (state.tutorial === 2) { $('phase-label').textContent = 'К найденному регистратору'; $('guidance').textContent = 'Переключись на «Маршрут», выбери регистратор и проложи путь. На месте удерживай «Поднять груз».'; }
-  else { $('phase-label').textContent = 'Сбор и возвращение'; $('guidance').textContent = state.cargo.length === 2 ? 'Трюм полон. Проложи путь к судну и разгрузи находки.' : 'Подними остальные регистраторы. В трюме два места; разгрузка на судне не пополняет заряд.'; }
   updateMapNodes(); draw(performance.now());
 }
 function updateMapNodes() {
@@ -311,10 +308,9 @@ function selectMapPoint(x, y, nodeId) {
   if (state.ended) return;
   if (state.mode === 'sonar') {
     state.focus = [x, y, state.focus[2]];
-    $('scan-explanation').textContent = 'Свободная точка: импульс откроет рельеф и измерит сигнал. Ход метода сохраняется.';
   } else if (nodeId !== undefined) {
     state.destination = nodeId; clearRoute();
-    $('route-status').textContent = `${point(state.position).name} → ${point(nodeId).name}. Выбери «Шаг метода» или «Проложить путь».`;
+    $('route-status').textContent = `${point(state.position).name} → ${point(nodeId).name}`;
   }
   sync();
 }
@@ -424,7 +420,7 @@ function frame(now) {
     if (state.path[1] === state.position) state.path.shift(); else state.path = [];
     state.search = null;
     const item = availableItem();
-    message(item ? `${item.name} рядом. Удерживай «Поднять груз».` : state.position === 0 ? 'Аппарат у судна. Нажми «Разгрузить».' : `Прибыли: ${point(state.position).name}.`);
+    message(item ? `${item.name}: удерживай погрузку.` : state.position === 0 ? 'Судно. Можно разгрузить.' : `Прибыли: ${point(state.position).name}.`);
     sync(); checkEnergy();
   }
   if (state && now - lastDraw > 40) { draw(now); lastDraw = now; }
@@ -432,13 +428,13 @@ function frame(now) {
 }
 
 $('scan').addEventListener('click', scan);
-$('recommended').addEventListener('click', () => { recommended(); $('scan-explanation').textContent = 'Это следующая проба метода. Сравни отклик с предыдущим измерением.'; });
+$('recommended').addEventListener('click', recommended);
 $('depth-up').addEventListener('click', () => { state.focus[2] = Math.max(0, state.focus[2] - 1); sync(); });
 $('depth-down').addEventListener('click', () => { state.focus[2] = Math.min(10, state.focus[2] + 1); sync(); });
 for (const button of document.querySelectorAll('[data-channel]')) button.addEventListener('click', () => selectChannel(Number(button.dataset.channel)));
 $('sonar-mode').addEventListener('click', () => setMode('sonar'));
 $('route-mode').addEventListener('click', () => setMode('route'));
-$('destination').addEventListener('change', event => { state.destination = Number(event.target.value); clearRoute(); $('route-status').textContent = 'Путь строится по известным проходам. Короткий маршрут может открыться после разведки.'; sync(); });
+$('destination').addEventListener('change', event => { state.destination = Number(event.target.value); clearRoute(); $('route-status').textContent = 'Нажми «Построить».'; sync(); });
 $('route-step').addEventListener('click', routeStep);
 $('route-auto').addEventListener('click', routeAuto);
 $('travel').addEventListener('click', travel);
@@ -479,4 +475,4 @@ document.addEventListener('keydown', event => {
 document.addEventListener('keyup', event => { if (event.key.toLowerCase() === 'e') stopCollect(); });
 window.addEventListener('blur', stopCollect);
 new ResizeObserver(resize).observe(canvas.parentElement);
-reset(); $('intro').showModal(); requestAnimationFrame(frame);
+reset(); requestAnimationFrame(frame);

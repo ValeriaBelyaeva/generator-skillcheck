@@ -11,37 +11,35 @@
 <body>
 <main class="expedition">
   <header class="topbar">
-    <div><span class="eyebrow">Экспедиция 01</span><h1>Подводный поиск</h1></div>
+    <div><h1>Подводный поиск</h1></div>
     <div class="resources"><div><span>Заряд</span><strong id="energy">240</strong><meter id="energy-meter" min="0" max="240" value="240"></meter></div><div><span>Корпус</span><strong id="hull">100%</strong></div><div><span>Доставлено</span><strong id="delivered">0 / 3</strong></div></div>
     <button class="quiet" id="restart" type="button">Заново</button>
   </header>
   <section class="workspace">
     <div class="sea-panel">
-      <div class="map-toolbar"><div class="tabs" role="group" aria-label="Режим карты"><button id="sonar-mode" aria-pressed="true">Сонар</button><button id="route-mode" aria-pressed="false">Маршрут</button></div><span id="map-hint">Выбери точку сканирования</span></div>
-      <div class="canvas-wrap"><canvas id="sea" role="img" aria-label="Карта подводной станции, аппарата и точек сканирования"></canvas><div id="map-nodes" aria-label="Известные точки карты"></div><div class="map-caption"><span>Станция «Шельф»</span><span id="coverage">Карта раскрыта на 0%</span></div><div class="legend"><span class="legend-known">Проход</span><span class="legend-unknown">Неизвестно</span><span class="legend-current">Течение</span><span class="legend-goal">Регистратор</span></div></div>
-      <div class="guidance"><span class="guidance-label" id="phase-label">Задание</span><p id="guidance">Подними три регистратора и верни их на судно.</p></div>
+      <div class="map-toolbar"><div class="tabs" role="group" aria-label="Режим карты"><button id="sonar-mode" aria-pressed="true">Сонар</button><button id="route-mode" aria-pressed="false">Маршрут</button></div></div>
+      <div class="canvas-wrap"><canvas id="sea" role="img" aria-label="Карта подводной станции, аппарата и точек сканирования"></canvas><div id="map-nodes" aria-label="Известные точки карты"></div><div class="map-caption"><span id="coverage">Карта 0%</span></div></div>
     </div>
     <aside class="instruments">
-      <section class="instrument" aria-labelledby="sonar-title"><div class="instrument-head"><h2 id="sonar-title">Сонар</h2><span class="method">Хук — Дживс</span></div>
+      <section id="sonar-panel" class="instrument" aria-labelledby="sonar-title"><div class="instrument-head"><h2 id="sonar-title">Сонар</h2><span class="method">Хук — Дживс</span></div>
         <div class="channels" role="group" aria-label="Канал регистратора"><button data-channel="0" aria-pressed="true">01</button><button data-channel="1" aria-pressed="false">02</button><button data-channel="2" aria-pressed="false">03</button></div>
         <div class="signal-row"><span>Отклик</span><strong id="signal">—</strong><span id="signal-delta"></span></div><div class="signal-track"><div id="signal-fill"></div></div>
-        <p class="probe-label" id="probe-label">Измерение в базовой точке</p>
+        <p class="probe-label" id="probe-label">Базовая точка</p>
         <div class="coordinates"><span id="focus-coords">X 0 · Y 0</span><div class="depth"><button id="depth-up" aria-label="Уменьшить глубину">−</button><span id="depth">Глубина 4</span><button id="depth-down" aria-label="Увеличить глубину">+</button></div></div>
-        <div class="button-row"><button id="recommended">К пробе метода</button><button class="primary" id="scan">Сканировать · 3</button></div>
-        <p class="small" id="scan-explanation">Один импульс уточняет сигнал и раскрывает проходы.</p>
+        <div class="button-row"><button id="recommended">Следующая проба</button><button class="primary" id="scan">Сканировать · 3</button></div>
       </section>
-      <section class="instrument" aria-labelledby="route-title"><div class="instrument-head"><h2 id="route-title">Навигация</h2><span class="method">Дейкстра</span></div>
-        <label class="field">Куда идти<select id="destination"><option value="0">Судно</option></select></label>
-        <div class="button-row"><button id="route-step">Шаг метода</button><button id="route-auto">Проложить путь</button></div>
-        <p id="route-status" class="route-status">Выбери известную точку на карте.</p><div id="frontier" class="frontier" aria-live="off"></div>
-        <button id="travel" class="wide" disabled>Пройти участок</button>
+      <section id="route-panel" class="instrument" aria-labelledby="route-title" hidden><div class="instrument-head"><h2 id="route-title">Навигация</h2><span class="method">Дейкстра</span></div>
+        <label class="field"><span class="sr-only">Цель маршрута</span><select id="destination"><option value="0">Судно</option></select></label>
+        <div class="button-row"><button id="route-step">Шаг</button><button id="route-auto">Построить</button></div>
+        <p id="route-status" class="route-status">Выбери цель.</p><div id="frontier" class="frontier" aria-live="off"></div>
+        <button id="travel" class="wide" disabled>Двигаться</button>
       </section>
-      <section class="instrument cargo-panel"><div class="instrument-head"><h2>Аппарат</h2><span id="cargo-count">Трюм 0 / 2</span></div><div id="cargo" class="cargo">Пусто</div><div class="button-row"><button id="collect" disabled>Поднять груз</button><button id="unload" disabled>Разгрузить</button></div><div class="loading-track"><div id="loading-fill"></div></div><p class="small" id="pilot-hint">Стрелки или WASD — движение. На карте можно выбрать соседний проход.</p></section>
+      <section class="instrument cargo-panel"><div class="instrument-head"><h2>Трюм</h2><span id="cargo-count">0 / 2</span></div><div id="cargo" class="cargo"></div><div class="button-row"><button id="collect" title="Удерживать для погрузки" disabled>Поднять · удерж.</button><button id="unload" disabled>Разгрузить</button></div><div class="loading-track"><div id="loading-fill"></div></div></section>
     </aside>
   </section>
-  <footer class="statusbar"><p id="message" role="status" aria-live="polite">Сонар готов.</p><button id="help">Как играть</button></footer>
+  <footer class="statusbar"><p id="message" role="status" aria-live="polite">Найди и доставь 3 регистратора.</p><button id="help">Помощь</button></footer>
 </main>
-<dialog id="intro"><div class="dialog-content"><span class="eyebrow">Станция «Шельф»</span><h2>Данные ещё можно спасти</h2><p>На дне остались три регистратора. Найди их, подними и доставь на судно.</p><ol><li>Сонар находит сигнал и раскрывает проходы.</li><li>Навигатор прокладывает путь по известной карте.</li><li>Заряд общий: оставь запас на возвращение.</li></ol><button id="start" class="primary wide">Начать погружение</button></div></dialog>
-<dialog id="result"><div class="dialog-content"><span class="eyebrow">Экспедиция завершена</span><h2 id="result-title"></h2><p id="result-text"></p><dl id="result-stats"></dl><button id="again" class="primary wide">Повторить экспедицию</button></div></dialog>
+<dialog id="intro"><div class="dialog-content"><h2>Как играть</h2><ol><li>Сонар: «Следующая проба» → «Сканировать».</li><li>Маршрут: выбери цель → «Построить» → «Двигаться».</li><li>Удерживай погрузку. Верни груз на судно.</li></ol><p>Заряд общий. Разведка открывает короткие проходы.</p><p class="controls">WASD / стрелки — движение, E — погрузка.</p><button id="start" class="primary wide">Понятно</button></div></dialog>
+<dialog id="result"><div class="dialog-content"><h2 id="result-title"></h2><p id="result-text"></p><dl id="result-stats"></dl><button id="again" class="primary wide">Заново</button></div></dialog>
 </body>
 </html>
