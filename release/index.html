@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>Бездна — Подводный поиск</title>
+  <link rel="preload" href="fonts/PressStart2P-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="game.js"></script>
+</head>
+<body>
+<svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="radar" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M5 0h6v1h2v1h1v1h1v2h1v6h-1v2h-1v1h-1v1h-2v1H5v-1H3v-1H2v-1H1v-2H0V5h1V3h1V2h1V1h2zM5 1v1H3v1H2v2H1v6h1v2h1v1h2v1h6v-1h2v-1h1v-2h1V5h-1V3h-1V2h-2V1zM7 7h2V6h1V5h1V4h1v2h-1v1h-1v1H9v2H6V7zM4 10h1v1H4zM5 4h1v1H5z"/></symbol>
+  <symbol id="bolt" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8 0h5v2h-1v2h-1v2h4v1h-1v1h-1v1h-1v1h-1v1h-1v1H9v1H8v1H7v1H6v1H5v-3h1v-3H2V9h1V7h1V5h1V3h1V1h2z"/></symbol>
+  <symbol id="shield" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M6 0h4v1h3v1h2v8h-1v2h-2v2h-2v1H9v1H7v-1H6v-1H4v-2H2v-2H1V2h2V1h3zM6 2v1H3v7h2v2h2v1h2v-1h2v-2h2V3h-3V2zM7 4h2v7H7z"/></symbol>
+  <symbol id="box" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M2 1h12v2h2v12H0V3h2zM2 5v8h12V5h-4v3H6V5zM4 10h3v1H4z"/></symbol>
+  <symbol id="route" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M10 1h6v6h-6V5H5v3h7v1h1v4H6v2H0V9h6v2h5v-1H4V9H3V4h1V3h6zM12 3v2h2V3zM2 11v2h2v-2z"/></symbol>
+  <symbol id="reset" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M1 1h2v3h1V3h2V2h6v1h2v2h1v7h-1v2h-2v1H6v-1H4v-2h2v1h6v-1h1V5h-1V4H6v1H5v1h3v2H1z"/></symbol>
+  <symbol id="question" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M4 1h8v1h1v1h1v4h-1v1h-2v1H9v2H6V8h1V7h2V6h2V4h-1V3H6v1H5v2H2V3h1V2h1zM6 13h3v3H6z"/></symbol>
+  <symbol id="focus" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M2 2h4v2H4v2H2zM10 2h4v4h-2V4h-2zM2 10h2v2h2v2H2zM12 10h2v4h-4v-2h2zM7 7h2v2H7z"/></symbol>
+  <symbol id="quiet" viewBox="0 0 16 16"><path d="M1 6h3V5h1V4h1V3h2v10H6v-1H5v-1H4v-1H1zM10 5h1v1h1v1h1V6h1V5h1v2h-1v2h1v2h-1v-1h-1V9h-1v1h-1v1h-1V9h1V7h-1z"/></symbol>
+  <symbol id="buoy" viewBox="0 0 16 16"><path d="M1 2h2v1H2v4h1v1H1V7H0V3h1zm14 0h-2v1h1v4h-1v1h2V7h1V3h-1zM4 3h1v4H4zM11 3h1v4h-1zM7 4h2v5h2v2h2v2H3v-2h2V9h2zm-6 10h14v1H1z"/></symbol>
+  <symbol id="thrust" viewBox="0 0 16 16"><path d="M0 2h3v1h1v1h1v1h1v1h1v1h1v2H7v1H6v1H5v1H4v1H3v1H0v-2h1v-1h1v-1h1V9h1V7H3V6H2V5H1V4H0zM8 2h3v1h1v1h1v1h1v1h1v1h1v2h-1v1h-1v1h-1v1h-1v1h-1v1H8v-2h1v-1h1v-1h1V9h1V7h-1V6h-1V5H9V4H8z"/></symbol>
+  <symbol id="wrench" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M10 0h3v1h-1v1h-1v1h-1v1h2v2h1V5h1V4h1V3h1v4h-1v1h-1v1h-4v1H9v1H8v1H7v1H6v1H5v1H4v1H1v-1H0v-3h1v-1h1v-1h1V9h1V8h1V7h1V6h1V2h1V1h2zM2 12v2h2v-2z"/></symbol>
+</svg>
+<dialog id="port" aria-label="Главное меню">
+  <div class="port-grid">
+    <section class="sonarscape">
+      <canvas id="ocean" aria-hidden="true"></canvas>
+      <div class="brand"><div class="caption">Подводный поиск</div><h2>БЕЗДНА</h2></div>
+      <div class="logline"><span id="completed"></span><span id="samples"></span></div>
+    </section>
+    <section class="manifest">
+      <div class="line"><h2>Экспедиции</h2><button class="link" id="manual">Как играть</button></div>
+      <div id="sectors" aria-label="Выбор экспедиции"></div>
+      <button id="free" aria-pressed="false"><svg><use href="#radar"/></svg>Открытое море</button>
+      <article><div id="sector-caption" class="caption"></div><h3 id="sector-name"></h3>
+        <p id="sector-info"></p><div id="inventory"></div><div id="record"></div>
+      </article>
+      <div id="outfit"><label for="gear" class="caption">Оснащение</label><select id="gear"></select></div>
+      <div class="port-footer">
+        <p id="storage-note" hidden>Хранилище недоступно. Результаты останутся до закрытия страницы.</p>
+        <button id="play" class="primary"></button>
+      </div>
+    </section>
+  </div>
+</dialog>
+<dialog id="pause">
+  <h2 id="pause-title"></h2><p id="pause-goal"></p>
+  <button class="primary" id="resume">Продолжить</button>
+  <button id="retry">Начать заново</button>
+  <button id="quit">Завершить экспедицию</button>
+</dialog>
+<main>
+
+  <header>
+    <h1><svg viewBox="0 0 26 16" aria-hidden="true" shape-rendering="crispEdges">
+      <path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 1h5v2h-3v2h3v2h5v1h2v2h1v3h-2v1h-3v1H7v-1H5v-2H3v2H1V7h2v2h2V8h3V7h2V5h2zM9 10v2h2v-2zm5 0v2h2v-2zm5 0v2h2v-2z"/>
+    </svg>Подводный поиск</h1>
+    <div class="meters">
+      <div title="Общий заряд сонара и двигателя"><svg><use href="#bolt"/></svg><span>Заряд</span><b id="energy">190</b><i><i id="battery"></i></i></div>
+      <div><svg><use href="#shield"/></svg><span>Корпус</span><b id="hull">100%</b></div>
+      <div><svg><use href="#box"/></svg><span>Трюм</span><b id="cargo-count">0 / 2</b></div>
+    </div>
+    <nav>
+      <button id="help" title="Как играть" aria-label="Как играть"><svg><use href="#question"/></svg></button>
+      <button id="pause-game" aria-label="Меню" title="Меню · Esc"><svg viewBox="0 0 16 16"><path d="M1 2h14v2H1zm0 5h14v2H1zm0 5h14v2H1z"/></svg>Меню</button>
+    </nav>
+  </header>
+  <div class="workspace">
+    <div class="bridge">
+    <section class="chart" aria-label="Карта экспедиции">
+      <canvas id="sea" aria-label="Подводный рельеф, проходы и аппарат"></canvas>
+      <div id="map-nodes"></div>
+      <div class="mission">
+        <span id="sector"></span>
+        <div><span id="objective"></span> <b id="score"></b></div><small id="sample-goal"></small>
+      </div>
+      <div class="axes" role="group" aria-label="Вид вдоль оси">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <line id="axis-X" x1="50" y1="50"/><line id="axis-Y" x1="50" y1="50"/><line id="axis-Z" x1="50" y1="50"/>
+        </svg>
+        <button data-axis="X" title="Вдоль X · плоскость YZ">X</button>
+        <button data-axis="Y" title="Вдоль Y · плоскость XZ">Y</button>
+        <button data-axis="Z" title="Вдоль Z · плоскость XY">Z</button>
+      </div>
+      <div class="view-controls" role="group" aria-label="Вид карты">
+        <button id="zoom-out" aria-label="Отдалить">−</button>
+        <output id="zoom-value" aria-live="off">100%</output>
+        <button id="zoom-in" aria-label="Приблизить">+</button>
+        <button id="view-reset" title="Вернуть исходный ракурс"><svg><use href="#focus"/></svg>Сброс камеры</button>
+      </div>
+      <span class="orbit-tip">СКМ — вращение · Shift + СКМ — сдвиг</span>
+      <div class="key"><span><i class="den"></i>Укрытие</span><span id="obstacle-key" hidden><i>×</i>Обломки</span><span id="recorder-key" hidden><i class="pin"></i>Регистратор</span><span id="sample-key" hidden><i class="sample"></i>Образец</span><span id="flow-key" hidden><i class="flow"></i>Течение</span></div>
+      <div class="clock">Ход <b id="turn"></b><div id="tide"></div></div>
+    </section>
+    <section class="helm" aria-label="Управление аппаратом">
+      <div class="contact" aria-live="polite">
+        <strong id="contact"></strong><span id="event"></span>
+      </div>
+      <div id="beacon" hidden></div>
+      <div class="commands">
+        <button id="wait" title="Отключить двигатель на один ход"><svg aria-hidden="true"><use href="#quiet"/></svg><span></span></button>
+        <button id="bait" aria-pressed="false"><svg aria-hidden="true"><use href="#buoy"/></svg><span></span></button>
+        <button id="sprint" title="До трёх участков за ход, расход +35%"><svg aria-hidden="true"><use href="#thrust"/></svg><span></span></button>
+        <button id="repair" title="Восстановить 40% корпуса за два хода"><svg aria-hidden="true"><use href="#wrench"/></svg><span></span></button>
+      </div>
+    </section>
+    </div>
+    <aside>
+      <div class="tabs" role="group" aria-label="Приборы">
+        <button id="sonar-mode" title="Поиск по методу Хука — Дживса"><svg><use href="#radar"/></svg>Сонар</button>
+        <button id="route-mode" title="Маршрут по алгоритму Дейкстры"><svg><use href="#route"/></svg>Маршрут</button>
+      </div>
+      <div class="objective"><h2 id="task"></h2><p id="hint"></p></div>
+      <section id="sonar-panel">
+        <div class="caption">Канал сигнала</div>
+        <div class="channels" role="group" aria-label="Сигнал регистратора">
+          <button data-channel="0">01</button><button data-channel="1">02</button><button data-channel="2">03</button>
+        </div>
+        <div class="reading" aria-live="polite" hidden id="reading">
+          <span>Сигнал</span><strong id="signal"></strong><span id="delta"></span>
+          <span id="last-depth"></span>
+        </div>
+        <div class="line depth-line">
+          <label for="depth">Глубина</label>
+          <div class="stepper"><button id="up" aria-label="Мельче">−</button><output id="depth"></output><button id="down" aria-label="Глубже">+</button></div>
+        </div>
+        <div class="scale" aria-hidden="true"><i id="level"></i></div>
+        <div class="line target"><svg><use href="#focus"/></svg><span id="probe"></span><button class="link" id="recommended">К пробе</button></div>
+      </section>
+      <section id="route-panel" hidden>
+        <label class="caption" for="destination">Цель маршрута</label><select id="destination" aria-label="Цель маршрута"></select>
+        <select id="strategy" aria-label="Приоритет маршрута">
+          <option value="safe">В обход хищника</option>
+          <option value="eco">Меньше заряда</option>
+          <option value="fast">Меньше переходов</option>
+        </select>
+        <div class="path-data"><small id="cost-label">Расход заряда</small><strong id="cost"></strong><p id="route-status"></p></div>
+        <div id="frontier"></div>
+        <button id="route-step" class="link">Расчёт по шагам</button>
+      </section>
+      <div class="actions">
+        <div id="cargo"></div>
+        <div id="reserve"></div>
+        <p id="message" role="status" aria-live="polite"></p>
+        <div id="directions" hidden>
+          <button id="minus"></button><button id="plus"></button>
+        </div>
+        <button id="survey" hidden>Проверить проход · 3 ⚡︎</button>
+        <button id="scan" class="primary"><svg><use href="#focus"/></svg><span id="scan-label">Сканировать</span><span class="fee"><svg><use href="#bolt"/></svg>3</span></button>
+        <button id="travel" class="primary" hidden></button>
+        <button id="collect" class="primary" hidden><span>Удерживай, чтобы поднять</span><i id="loading-fill"></i></button>
+        <button id="unload" class="primary" hidden>Выгрузить на судно</button>
+        <button id="next" class="primary" hidden></button>
+        <button id="secondary" class="link" hidden></button>
+      </div>
+    </aside>
+  </div>
+</main>
+<dialog id="intro">
+  <h2>Как играть</h2>
+  <p>Доставь на судно грузы из задания. Заряд общий для всех рейсов. Если разобьёшь корпус или не сможешь вернуться, проиграешь.</p>
+  <p><b>Поиск.</b> Начни с канала 01. Для 02 и 03 выбери вход в зону приёма. Тихий ход в новую точку зоны даёт бесплатный замер. Можно сканировать на месте за 3 единицы заряда, но хищник услышит. При 100% появится ◆.</p>
+  <p><b>Сонар.</b> Метод Хука — Дживса предлагает пробы по X, Y и глубине. Выбери + или −. Сигнал усилился — повтори смещение, ослаб — проверь другую сторону. Для своего замера нажми на карту.</p>
+  <p><b>Хищник.</b> Красная стрелка показывает, куда он двинется в тишине. В доке скан приманит его к точке замера. В море сонар, лебёдка и форсаж привлекут его к тебе. Удар снимает 40% прочности.</p>
+  <p><b>Укрытие.</b> В бирюзовом квадрате ты в безопасности, пока не шумишь. Когда хищник рядом, нажми «Затаиться» — получишь два хода без атак. В открытой воде ожидание не спасёт.</p>
+  <p><b>Приманка.</b> Брось её в разведанную точку. Хищник пойдёт туда и не услышит тебя три хода, включая бросок. Столкновение всё ещё опасно.</p>
+  <p><b>Маршрут.</b> Выбери цель на карте или в списке. Алгоритм Дейкстры ищет путь по расходу заряда, числу переходов или расходу с учётом риска. Риск влияет только на выбор пути. Пунктир с вопросом — возможный короткий путь. Расчёт не тратит ход.</p>
+  <p><b>Движение.</b> «Плыть» — один участок. Форсаж — до трёх за ход (+35% к расходу). Вручную — стрелки или WASD. Удар об обломки отнимает 15% прочности и 2 единицы заряда. Ремонт вернёт 40% прочности за два хода.</p>
+  <p><b>Груз.</b> Удерживай кнопку погрузки или E. Каждый груз увеличивает расход на 12%. Счётчик маяка показывает, когда хищник услышит груз. В момент сигнала окажись в укрытии или отвлеки хищника. На судне нажми «Выгрузить». За образец получишь 24 единицы заряда и приманку.</p>
+  <p><b>Камера.</b> Вращение — средняя кнопка или Alt + левая. Сдвиг — Shift + средняя. Масштаб — колесо или Ctrl + средняя. На телефоне вращай одним пальцем, смещай и приближай двумя. X, Y, Z — вид вдоль оси, повторное нажатие — с другой стороны.</p>
+  <p><b>Прилив.</b> Когда счётчик дойдёт до нуля, течение сменит русло. Оно увеличивает расход на 80%. Перед сменой можно переждать в укрытии.</p>
+  <p><b>Оснащение.</b> Доставляй образцы и заверши экспедицию. За первый, второй и третий образцы откроются батарея, буи и глушитель. Перед выходом можно установить один модуль.</p>
+  <form method="dialog"><button class="primary">Продолжить</button></form>
+</dialog>
+<dialog id="result"><h2 id="result-title"></h2><p id="result-text"></p><dl id="result-stats"></dl><button id="advance" class="primary">Дальше</button><button id="again">Ещё раз</button><button id="to-port" class="link">В меню</button></dialog>
+</body>
+</html>
