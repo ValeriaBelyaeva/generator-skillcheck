@@ -227,3 +227,51 @@ dd{font-family:var(--mono)}
  .axes{right:1px}
  .view-controls{left:4px}
 }
+
+.bridge{display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0;min-height:0}
+.chart{min-height:0}
+.clock{position:absolute;top:20px;right:12px;font-weight:700;color:var(--dim);pointer-events:none}
+.clock b{font:12px var(--pixel);color:var(--green);margin-left:6px}
+.den{border:2px solid #6befe5}
+.helm{padding:0 6px}
+.contact,.commands{display:flex;align-items:center;gap:12px}
+.contact{flex-wrap:wrap;row-gap:2px;min-height:28px;margin-bottom:8px;color:var(--text);font-size:15px}
+.contact strong{font:700 16px var(--mono);letter-spacing:0;color:var(--green)}
+.contact strong:before{content:'';display:inline-block;width:8px;height:8px;margin-right:8px;background:currentColor}
+.contact .alert,#beacon.alert{color:#ff8578}
+#beacon{color:#6befe5;font-size:14px;font-weight:700;margin-bottom:6px}
+.commands{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.commands button{padding:0 4px;font-size:15px}
+.commands button[aria-pressed=true],.commands .evade{color:#000;background:var(--green)}
+.aiming .node:enabled{outline:2px solid var(--green);background:#57ff7744}
+.aiming aside{opacity:.42}
+#strategy{margin-top:7px}
+@media(min-width:801px) and (max-width:1080px){
+ .commands button{font-size:13px;gap:5px}
+ .contact{font-size:14px}
+ .key{right:110px}
+}
+@media(min-width:801px) and (max-height:820px){
+ aside{gap:14px;padding-block:12px}
+ .actions{gap:8px}
+ .reading,.depth-line,.target{margin-top:10px}
+ #sonar-panel,#route-panel{padding-top:2px}
+}
+@media(max-width:800px){
+ .workspace,.workspace.routing{grid-template-rows:auto auto;align-content:start}
+ .bridge{grid-template-rows:clamp(245px,38svh,97vw) auto}
+ .helm{padding:0 4px}
+ .contact{display:grid;gap:1px;font-size:13px;margin:4px 0 7px}
+ .contact strong{font-size:14px}
+ .commands{gap:4px}
+ .commands button{flex-direction:column;gap:4px;padding:5px 1px;font-size:12px;line-height:1.15}
+ .clock{top:12px;right:6px;font-size:11px}
+ .clock b{font-size:9px;margin-left:2px}
+ #route-panel{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #route-panel select{min-width:0;padding:0 3px;font-size:13px}
+ #strategy{margin:0}
+ .path-data{grid-column:1/-1}
+ aside{padding:4px;gap:9px}
+ #sonar-panel,#route-panel{padding-top:0}
+}
+@media(max-width:370px){.clock{top:30px}}

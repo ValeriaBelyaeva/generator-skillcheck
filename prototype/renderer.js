@@ -1,6 +1,7 @@
+import { shelters } from './hunt.js?dive=14';
 import { createCamera } from './camera.js?dive=12';
 
-export function createMapRenderer({ canvas, nodes, edges, point, coords, at, match, fmt, covered, choosing, probeName, edgeBetween, isRouteBusy, selectChannel, aim, chooseGoal, probe }) {
+export function createMapRenderer({ canvas, nodes, edges, point, coords, at, match, fmt, covered, choosing, probeName, edgeBetween, locked, selectChannel, aim, navigate, probe, needsDive, useBait, move, exits, listeningSteps, quietProbe, approach }) {
   const $ = id => document.getElementById(id);
   const ctx = canvas.getContext('2d');
   let state;
@@ -12,6 +13,7 @@ export function createMapRenderer({ canvas, nodes, edges, point, coords, at, mat
     viewChanged = true;
   });
   const markers = new Map();
+  let steps=[],entries=[];
   function place(button,position) {
     const p = position();
     button.style.left = p.x+'px';
@@ -26,18 +28,23 @@ export function createMapRenderer({ canvas, nodes, edges, point, coords, at, mat
 
   function updateMapNodes() {
   const layer=$('map-nodes');
+  steps=locked() || state.aiming ? [] : state.mode==='route' ? exits() : listeningSteps();
+  entries=state.mode==='sonar' && needsDive() && !state.aiming && state.cargo.length<2 && !locked() ? current().zone.slice(0,2) : [];
   markers.clear();
   layer.replaceChildren(...[...state.known].map(id=>{
     const node=point(id);
     const button=document.createElement('button');
     button.className='node'; markers.set(button,()=>pos(id)); place(button,markers.get(button));
-    button.title=at(id)?.name || node.name;
+    button.title=state.aiming?'Приманка: '+node.name:entries.includes(id)?'К сигналу: '+node.name:
+      steps.includes(id)?(state.mode==='route'?'Плыть: ':'Тихий замер: ')+node.name:at(id)?.name || node.name;
     button.setAttribute('aria-label','Выбрать: '+button.title);
-    button.disabled=!!(state.moving || isRouteBusy());
-    button.onclick=()=>state.mode==='sonar' ? aim([...coords(id),state.focus[2]]) : chooseGoal(id);
+    button.disabled=locked() || (state.aiming && (!id || id===state.position));
+    button.onclick=()=>state.aiming ? useBait(id) : entries.includes(id) ? approach(id) :
+      steps.includes(id) ? (state.mode==='route'?move(id):quietProbe(id)) :
+      state.mode==='sonar' ? aim([...coords(id),state.focus[2]]) : navigate(id);
     return button;
   }));
-  if(state.mode!=='sonar'||state.survey)return;
+  if(state.mode!=='sonar'||state.survey||state.aiming||needsDive())return;
   function marker(position,name,onclick){
     const button=document.createElement('button');
     button.className='node marker';markers.set(button,position); place(button,position);
@@ -214,12 +221,15 @@ export function createMapRenderer({ canvas, nodes, edges, point, coords, at, mat
   ctx.fillStyle=color;ctx.fillText(text,x,y);
 }
   function vehicle(now) {
-  const p=pos(state.position), m=state.moving;
+  let p=pos(state.position), target=state.path[1];
+  const m=state.moving;
   if(m){
-    const t=Math.max(0,Math.min(1,(now-m.start)/m.duration)),k=t*t*(3-2*t),b=pos(m.to);
+    const progress=Math.max(0,Math.min(.99999,(now-m.start)/m.duration))*(m.path.length-1);
+    const index=Math.floor(progress),t=progress-index,k=t*t*(3-2*t);
+    target=m.path[index+1]; p=pos(m.path[index]);
+    const b=pos(target);
     p.x+=(b.x-p.x)*k;p.y+=(b.y-p.y)*k;
   }
-  const target=m?.to ?? state.path[1];
   ctx.save();ctx.translate(p.x,p.y);
   if(target!==undefined){
     const from=pos(state.position),to=pos(target);
@@ -230,6 +240,54 @@ export function createMapRenderer({ canvas, nodes, edges, point, coords, at, mat
   ctx.strokeStyle='#050603';ctx.lineWidth=3;ctx.stroke();
   ctx.fillStyle='#efffef';ctx.shadowColor='#67ff87aa';ctx.shadowBlur=6;ctx.fill();
   ctx.restore();
+}
+  function drawHunter(now) {
+  const hunter=state.hunter, small=dimensions.width<540;
+  const dest=pos(hunter.position), next=pos(hunter.next);
+  const prev=pos(hunter.previous ?? hunter.position);
+  const t=Math.max(0,Math.min(1,(now-hunter.movedAt)/340 || 0));
+  const p={x:prev.x+(dest.x-prev.x)*t,y:prev.y+(dest.y-prev.y)*t};
+  const color=hunter.stun?'#a0a6b0':'#ff685c';
+  if(hunter.lure){
+    const buoy=pos(hunter.lure.id);
+    ring(buoy,10+now%1300/50,'#83deff',null,1.5);
+    label(buoy,'Буй '+hunter.lure.turns,'#83deff',-25);
+  }
+  if(hunter.next!==hunter.position){
+    line(dest,next,'#ff746f',2,[5,5]);
+    const angle=Math.atan2(next.y-dest.y,next.x-dest.x);
+    ctx.save();ctx.translate(next.x,next.y);ctx.rotate(angle);
+    for(const dir of [-1,1])line({x:-10,y:0},{x:-18,y:dir*5},color,2);
+    ctx.restore();
+    ring(next,10,color,'#ff463421',1.3);
+  }
+  ctx.save();
+  ctx.translate(p.x,p.y);
+  ctx.rotate(Math.atan2(next.y-p.y,next.x-p.x));
+  const scale=small?.62:1;
+  ctx.scale(scale,scale);
+  const glow=ctx.createRadialGradient(0,0,1,0,0,65);
+  glow.addColorStop(0,'#ff3e305e');glow.addColorStop(1,'#ff3e3000');
+  ring({x:0,y:0},65,null,glow);
+  const wave=Math.sin(now/320);
+  ctx.strokeStyle=color;ctx.lineWidth=1.6;
+  ctx.shadowColor=color;ctx.shadowBlur=7;
+  ctx.beginPath();ctx.moveTo(-8,0);ctx.bezierCurveTo(-24,12*wave,-26,-13*wave,-46,-6*wave);ctx.stroke();
+  for(const side of [-1,1]){
+    ctx.save();ctx.scale(1,side);
+    ctx.beginPath();ctx.moveTo(17,0);ctx.quadraticCurveTo(14,9,-14+wave*4,24+wave*4);
+    ctx.quadraticCurveTo(-7,12,-14,0);
+    ctx.fillStyle=hunter.stun?'#323b45':'#5f1516';ctx.fill();ctx.stroke();
+    for(let i=0;i<4;i++)line({x:8-i*4,y:2},{x:4-i*4,y:6+i*2},color,1);
+    ctx.restore();
+  }
+  ring({x:10,y:0},3,null,'#fff0c0');
+  ctx.restore();
+  if(!small || !state.turn && !entries.length)label(p,hunter.stun?'Затих':'Хищник',color,small?-22:-34);
+  if(now-state.hitAt<550){
+    ctx.strokeStyle='rgba(255,66,33,'+(.8-(now-state.hitAt)/700)+')';
+    ctx.lineWidth=14;ctx.strokeRect(0,0,dimensions.width,dimensions.height);
+  }
 }
   const axisButtons = [...document.querySelectorAll('.axes button')];
   function updateAxes() {
@@ -290,6 +348,12 @@ export function createMapRenderer({ canvas, nodes, edges, point, coords, at, mat
   ctx.shadowBlur=0;
   for(const id of state.known) {
     const p=pos(id),item=at(id);
+    if(shelters.has(id)){
+      ctx.save();ctx.translate(p.x,p.y);
+      ctx.strokeStyle='#6befe5';ctx.lineWidth=2;
+      ctx.strokeRect(-10,-10,20,20);
+      ctx.restore();
+    }
     if(id!==state.position || state.moving)ring(p,id===0?8:sonar?3.5:5,green,'#030703',1.4);
     if(item) {
       ctx.save();ctx.translate(p.x,p.y);ctx.fillStyle=item.required?bright:'#4aff75';ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=12;
@@ -308,7 +372,12 @@ export function createMapRenderer({ canvas, nodes, edges, point, coords, at, mat
     const p=project(...state.shortcut.focus);
     label(p,'?',bright,0);
   }
-  if(sonar && !state.survey){
+  for(const id of entries){
+    ring(pos(id),15+2*Math.sin(now/280),bright,'#57ff7722',2);
+    const other=entries.find(n=>n!==id);
+    label(pos(id),point(id).name,bright,pos(id).y<pos(other).y ? -23 : 23);
+  }
+  if(sonar && !state.survey && !needsDive()){
     state.items.slice(0,3).forEach((item,index)=>{
       if(item.found || state.channel===index)return;
       const p=project(...item.hint);
@@ -316,7 +385,7 @@ export function createMapRenderer({ canvas, nodes, edges, point, coords, at, mat
       label(p,'0'+(index+1),'#baffc4',0);
     });
   }
-  if(sonar && (state.survey || !current().found || !match(state.focus,[...coords(current().node),current().depth]))){
+  if(sonar && !needsDive() && (state.survey || !current().found || !match(state.focus,[...coords(current().node),current().depth]))){
     const item=current(),[x,y,z]=state.focus,p=project(x,y);
     if(!item.found){
       for(const reading of item.readings.slice(-8)){
@@ -371,6 +440,11 @@ export function createMapRenderer({ canvas, nodes, edges, point, coords, at, mat
       ctx.globalAlpha=1;
     }
   }
+  for(const id of steps){
+    const danger=state.hunter.risk(id,state.beacon===1)>=40;
+    ring(pos(id),small?9:14,danger?'#ff746f':'#57ff77',danger?'#ff463433':'#57ff771c',2);
+  }
+  drawHunter(now);
   vehicle(now);
 
 }

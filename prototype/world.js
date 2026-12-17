@@ -10,12 +10,12 @@ for (const n of nodes) {
   }
 }
 const items = [
-  { id: 'r1', name: 'Регистратор 01', node: 7, depth: 4, required: true, hint: [8, 6, 4] },
-  { id: 'r2', name: 'Регистратор 02', node: 18, depth: 5, required: true, hint: [12, 12, 4] },
-  { id: 'r3', name: 'Регистратор 03', node: 21, depth: 3, required: true, hint: [8, 12, 4] },
+  { id: 'r1', name: 'Регистратор 01', node: 7, depth: 4, required: true, hint: [9, 6, 4] },
+  { id: 'r2', name: 'Регистратор 02', node: 18, depth: 5, required: true, hint: [13, 12, 4], zone: [12, 17, 13, 18, 19] },
+  { id: 'r3', name: 'Регистратор 03', node: 21, depth: 3, required: true, hint: [8, 12, 5], zone: [15, 22, 16, 20, 21] },
   { id: 's1', name: 'Образец кристалла', node: 6, required: false },
   { id: 's2', name: 'Глубинный образец', node: 19, required: false }
 ];
-const capacity = 216;
+const capacity = 190;
 
 export { nodes, edges, items, capacity };
