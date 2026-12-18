@@ -1,11 +1,11 @@
-import {missions,gear,readLog,writeLog,expedition} from './campaign.js?route=3';
+'use strict';
 
 const el=id=>document.getElementById(id);
-export const log=readLog();
+const log=readLog();
 const number=n=>String(n+1).padStart(2,'0');
 const firstUnfinished=()=>missions.findIndex((_,i)=>!log.best[i]);
 let selected,sector;
-export function showPort(id=firstUnfinished()){
+function showPort(id=firstUnfinished()){
   if(id<0)id=missions.length;
   el('completed').textContent='Пройдено  '+Object.keys(log.best).length+' / '+missions.length;
   el('samples').textContent='Образцы  '+log.samples;
@@ -49,7 +49,7 @@ function select(i){
 function inventory(){
   el('inventory').textContent='Заряд '+(sector.power+(!sector.training && log.gear===1?25:0))+'   /   Трюм '+sector.hold+'   /   Цели '+sector.targets.length+(sector.sample?' + образец':'');
 }
-export function finish(sector,turns,samples){
+function finish(sector,turns,samples){
   const before=log.samples;
   log.samples+=samples;
   const i=sector.number;
@@ -59,7 +59,7 @@ export function finish(sector,turns,samples){
   const unlocked=gear.filter(g=>g.cost>before && g.cost<=log.samples);
   return unlocked.map(g=>'Открыто: '+g.name).join(' · ');
 }
-export function bindPort(start){
+function bindPort(start){
   el('manual').onclick=()=>el('intro').showModal();
   el('port').oncancel=e=>e.preventDefault();
   el('play').onclick=()=>{

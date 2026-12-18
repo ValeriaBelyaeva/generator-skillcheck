@@ -1,8 +1,8 @@
-import { Dijkstra } from './algorithms.js?route=3';
+'use strict';
 
-export const shelters = new Set([5, 8, 11, 13, 17, 22]);
+const shelters = new Set([5, 8, 11, 13, 17, 22]);
 
-export class Hunter {
+class Hunter {
   constructor(nodes, edges, sector) {
     this.asleep=sector.training;
     this.nodes = nodes.map(node => node.id).filter(id => id !== 0);

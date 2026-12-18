@@ -1,4 +1,6 @@
-export class HookeJeeves {
+'use strict';
+
+class HookeJeeves {
   constructor(point, step = 2) {
     this.base = [...point];
     this.point = [...point];
@@ -82,7 +84,7 @@ export class HookeJeeves {
   }
 }
 
-export class Dijkstra {
+class Dijkstra {
   constructor(nodes, edges, source, target) {
     this.nodes = nodes;
     this.edges = edges;

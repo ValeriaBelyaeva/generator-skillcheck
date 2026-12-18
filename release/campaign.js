@@ -1,4 +1,6 @@
-export const missions = [
+'use strict';
+
+const missions = [
   {name:'Первый спуск', intro:'Найди регистратор и доставь его на судно. В бухте нет хищника.', targets:[7], power:90, training:true},
   {name:'След на воде', intro:'У хищника плохое зрение. Следи за красной стрелкой и прячься в бирюзовых квадратах.', targets:[7,18], power:160, period:4},
   {name:'Два рейса', intro:'Три регистратора, два места. Реши, за каким грузом вернёшься во втором рейсе.', targets:[7,18,21], power:190},
@@ -13,14 +15,14 @@ export const missions = [
   {name:'Чёрный ящик', intro:'Подними все три регистратора и образец до ухода судна. Через 55 ходов экспедиция закончится.', targets:[2,19,20], power:210, period:2, tide:3, sample:true, limit:55}
 ];
 
-export const gear = [
+const gear = [
   {name:'Штатное оснащение', cost:0},
   {name:'Батарея   +25 заряда',cost:1},
   {name:'Двойной буй   +2 приманки',cost:2},
   {name:'Глушитель   +1 ход до сигнала',cost:3}
 ];
 
-export function expedition(number, seed) {
+function expedition(number, seed) {
   let value=seed;
   const random=n=>{
     value=(Math.imul(value,1664525)+1013904223)>>>0;
@@ -36,14 +38,14 @@ export function expedition(number, seed) {
 }
 
 const key='abyss-v1';
-export function readLog() {
+function readLog() {
   try {
     const saved=localStorage.getItem(key);
     if(saved)return JSON.parse(saved);
   } catch {}
   return {best:{}, samples:0, gear:0, dives:0};
 }
-export function writeLog(log) {
+function writeLog(log) {
   try { localStorage.setItem(key,JSON.stringify(log)); }
   catch { document.getElementById('storage-note').hidden=false; }
 }

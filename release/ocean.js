@@ -1,4 +1,6 @@
-export function animateOcean(){
+'use strict';
+
+function animateOcean(){
   const canvas=document.getElementById('ocean');
   const ctx=canvas.getContext('2d');
   const port=document.getElementById('port');

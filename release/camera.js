@@ -1,3 +1,5 @@
+'use strict';
+
 // The survey grid is rotated 25° in terrain coordinates.
 const gridAngle = 25 * Math.PI / 180;
 const X = [Math.cos(gridAngle), Math.sin(gridAngle), 0];
@@ -7,7 +9,7 @@ const quarter = Math.PI / 2;
 const sensitivity = .4 * Math.PI / 180;
 const dot = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 
-export function createCamera(chart, invalidate) {
+function createCamera(chart, invalidate) {
   const pointers = new Map();
   const buttons = chart.querySelectorAll('[data-axis]');
   const readout = document.getElementById('zoom-value');
