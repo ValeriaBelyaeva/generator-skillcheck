@@ -97,8 +97,23 @@ select{font-size:15px;width:100%;height:44px;text-overflow:ellipsis}
 .path-data{margin:18px 0}
 .path-data small{display:block;margin-bottom:5px;font-size:14px}
 #route-status{margin:7px 0 0}
-#frontier{margin-bottom:12px;display:grid;gap:4px;font:13px var(--mono)}
-#frontier span:first-child{color:var(--green)}
+#frontier{display:grid;gap:5px}
+#frontier button{justify-content:space-between;font-size:16px;color:var(--text)}
+#frontier b,#distance-form b{font-variant-numeric:tabular-nums;color:var(--green)}
+#calculation{grid-column:1/-1}
+#metric{display:block;color:var(--dim);font-size:14px;letter-spacing:0;text-transform:none}
+#distance-form .line{padding:5px 0}
+#distance-form label{display:block;margin-top:12px}
+#distance{width:0;flex:1;background:#010d07;border:1px solid var(--dim);border-radius:0;color:var(--text);font:20px Play;padding:8px;min-height:44px}
+#distance:focus{outline:1px solid var(--green)}
+#distance-form button{width:auto;min-height:44px;font-size:16px;padding:0 16px}
+#feedback:not(:empty){margin-top:8px;color:#ff9486}
+#cancel-route{margin-top:6px;color:var(--dim)}
+.calculating :is(.tabs,#strategy,#destination,#cargo),.calculating #route-panel>label{display:none}
+.calculating .actions{margin-top:0}
+.calculating #route-panel{display:block}
+.calculating #calculation{font-size:16px}
+.training #route-panel>:is(label,select){display:none}
 #collect{touch-action:none;-webkit-touch-callout:none}
 #travel:not([hidden])+#collect{background:var(--key);color:var(--green);font-size:15px;min-height:40px}
 #loading-fill{position:absolute;inset:0 auto 0 0;background:#efffef88;width:0}
@@ -107,6 +122,13 @@ dialog::backdrop{background:#000d;backdrop-filter:blur(5px)}
 h2{font-size:20px}
 dialog p{margin:16px 0;color:var(--text)}
 dialog b,dd{color:var(--green)}
+#intro details{border-top:1px solid #1e462a}
+#intro summary{padding:10px 0;color:var(--green);font-weight:bold;cursor:pointer}
+#intro details p{margin:0 0 12px}
+#intro form{margin-top:12px}
+#result,#pause{width:min(420px,92vw)}
+#result dl{gap:5px;margin:16px 0}
+#result dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 dl{display:grid;grid-template-columns:1fr auto;gap:9px;margin:24px 0}
 dd{font-family:var(--mono)}
 #directions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -340,6 +362,10 @@ dd{font-family:var(--mono)}
 #objective,.manifest .caption,.brand .caption{display:block}
 @media(max-width:800px){
   #sample-goal{font-size:12px}
+  .workspace:has(.calculating) .bridge{grid-template-rows:clamp(210px,35svh,85vw)}
+  .workspace:has(.calculating) .helm{display:none}
+  .calculating #distance-form .line{padding:3px 0}
+  .calculating #distance-form label{margin-top:5px}
   .manifest .caption{font-size:11px;margin-bottom:3px}
   .commands button{font-size:11px}
   .commands button span{white-space:nowrap}

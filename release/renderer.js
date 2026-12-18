@@ -1,7 +1,7 @@
 import { shelters } from './hunt.js';
 import { createCamera } from './camera.js';
 
-export function createMapRenderer({ canvas, nodes, edges, point, coords, at, match, fmt, covered, choosing, probeName, edgeBetween, locked, selectChannel, aim, navigate, probe, needsDive, useBait, move, exits, listeningSteps, quietProbe, approach }) {
+export function createMapRenderer({ canvas, nodes, edges, point, coords, at, match, fmt, covered, choosing, probeName, edgeBetween, locked, selectChannel, aim, navigate, probe, needsDive, useBait, move, exits, listeningSteps, quietProbe, approach, chooseVertex }) {
   const $ = id => document.getElementById(id);
   const ctx = canvas.getContext('2d');
   let state;
@@ -28,7 +28,7 @@ export function createMapRenderer({ canvas, nodes, edges, point, coords, at, mat
 
   function updateMapNodes() {
   const layer=$('map-nodes');
-  steps=locked() || state.aiming ? [] : state.mode==='route' ? exits() : listeningSteps();
+  steps=locked() || state.aiming || (state.sector.training && !state.path.length) ? [] : state.mode==='route' ? exits() : listeningSteps();
   entries=state.mode==='sonar' && needsDive() && !state.aiming && state.cargo.length<state.hold && !locked() ? current().zone.slice(0,2) : [];
   markers.clear();
   layer.replaceChildren(...[...state.known].map(id=>{
@@ -38,7 +38,12 @@ export function createMapRenderer({ canvas, nodes, edges, point, coords, at, mat
     button.title=state.aiming?'Приманка: '+node.name:entries.includes(id)?'К сигналу: '+node.name:
       steps.includes(id)?(state.mode==='route'?'Плыть: ':'Тихий замер: ')+node.name:at(id)?.name || node.name;
     button.setAttribute('aria-label','Выбрать: '+button.title);
-    button.disabled=locked() || (state.aiming && (!id || id===state.position));
+    button.disabled=locked() || (state.aiming && (!id || id===state.position)) || (state.sector.training && !steps.includes(id));
+    if(state.question?.choices?.some(([candidate])=>candidate===id)){
+      button.disabled=false;
+      button.onclick=()=>chooseVertex(id);
+      return button;
+    }
     button.onclick=()=>state.aiming ? useBait(id) : entries.includes(id) ? approach(id) :
       steps.includes(id) ? (state.mode==='route'?move(id):quietProbe(id)) :
       state.mode==='sonar' ? aim([...coords(id),state.focus[2]]) : navigate(id);
@@ -337,11 +342,16 @@ export function createMapRenderer({ canvas, nodes, edges, point, coords, at, mat
       ring({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t},2.4,null,'#dfffdf');
     }
   }
-  if(!sonar && state.search && !state.search.done){
+  if(state.question){
+    const edge=state.question.edge;
     for(const id of state.search.settled)ring(pos(id),13,'#a3e59699','#a6eb8e33');
-    for(const [id,cost] of state.search.frontier()){
+    for(const [id,cost] of state.question.choices ?? []){
       ring(pos(id),11,bright,'#ceffcf33');
-      if(!small)label(pos(id),fmt(cost),bright,23);
+      label(pos(id),cost.toLocaleString('ru',{maximumFractionDigits:3}),bright,-21);
+    }
+    if(edge){
+      line(pos(edge.from),pos(edge.to),'#6befe5',4);
+      for(const id of [edge.from,edge.to])ring(pos(id),15,'#6befe5','#6befe522',2);
     }
   }
   ctx.shadowBlur=10;ctx.shadowColor='#85ff95';
@@ -445,7 +455,7 @@ export function createMapRenderer({ canvas, nodes, edges, point, coords, at, mat
     const danger=state.hunter.risk(id,state.beacon===1)>=40;
     ring(pos(id),small?9:14,danger?'#ff746f':'#57ff77',danger?'#ff463433':'#57ff771c',2);
   }
-  if(!state.hunter.asleep)drawHunter(now);
+  if(!state.hunter.asleep && !state.question)drawHunter(now);
   vehicle(now);
 
 }

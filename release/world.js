@@ -37,6 +37,7 @@ export function chart(sector){
     edge.flow=i<flows?1:2;
     edge.current=edge.flow===1;
   }
+  if(sector.training)edges.find(e=>e.key==='6-11').current=true;
   const zones=[null,[12,17,13,18,19],[15,22,16,20,21]];
   const items=sector.targets.map((id,i)=>{
     const {x,y}=nodes[id];

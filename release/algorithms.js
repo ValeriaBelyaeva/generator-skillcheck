@@ -99,19 +99,25 @@ export class Dijkstra {
   frontier() {
     return [...this.distance].filter(([id, d]) => !this.settled.has(id) && Number.isFinite(d)).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
   }
-  step() {
-    const next = this.frontier()[0];
-    if (!next) {
+  neighbours(id) {
+    return this.edges.filter(e => e.from === id && !this.settled.has(e.to));
+  }
+  isNearest(id) {
+    const first = this.frontier()[0];
+    return !!first && !this.settled.has(id) && Math.abs(this.distance.get(id) - first[1]) < 1e-8;
+  }
+  step(id = this.frontier()[0]?.[0]) {
+    if (id === undefined) {
       this.done = true;
       return { reason: 'Известные проходы закончились. Нужна разведка.' };
     }
-    const [id, cost] = next;
+    const cost = this.distance.get(id);
     this.current = id;
     this.settled.add(id);
     const changes = [];
-    for (const edge of this.edges.filter(e => e.from === id)) {
+    for (const edge of this.neighbours(id)) {
       const distance = cost + edge.cost;
-      if (!this.settled.has(edge.to) && distance < this.distance.get(edge.to)) {
+      if (distance < this.distance.get(edge.to)) {
         this.distance.set(edge.to, distance);
         this.previous.set(edge.to, id);
         changes.push({ to: edge.to, distance, cost: edge.cost });

@@ -9,7 +9,6 @@ import { createMapRenderer } from './renderer.js';
 const $ = id => document.getElementById(id);
 const canvas = $('sea');
 let state;
-let routeTimer = null;
 let loadTimer = null;
 let audioContext;
 
@@ -47,7 +46,7 @@ function reveal(focus, radius = 3.5) {
   return added;
 }
 function clearRoute() {
-  clearInterval(routeTimer); routeTimer = null;
+  state.question = null;
   state.search = null;
   state.path = [];
 }
@@ -125,7 +124,7 @@ function probe(sign) {
 
 const renderer = createMapRenderer({
   canvas, nodes, edges, point, coords, at, match, fmt, covered, choosing, probeName, edgeBetween,
-  locked, selectChannel, aim, navigate, probe, needsDive, useBait, move, exits, listeningSteps, quietProbe, approach
+  locked, selectChannel, aim, navigate, probe, needsDive, useBait, move, exits, listeningSteps, quietProbe, approach, chooseVertex
 });
 function reset(number=0,seed=431,module=0) {
   const sector=expedition(number,seed),items=chart(sector);
@@ -134,23 +133,23 @@ function reset(number=0,seed=431,module=0) {
   document.body.classList.toggle('training',!!sector.training);
   $('sector').textContent=sector.name;
   $('pause-title').textContent=sector.name;
-  $('pause-goal').textContent=sector.intro+' Завершение сбросит текущую экспедицию. Пройденные экспедиции сохранятся.';
+  $('pause-goal').textContent='При выходе текущий рейс не сохранится.';
   $('strategy').querySelector('[value=safe]').disabled=!!sector.training;
   if($('pause').open)$('pause').close();
-  clearInterval(routeTimer); routeTimer = null; stopCollect();
+  stopCollect();
   state = {
     sector,total,capacity,module,hold:sector.hold, period:sector.period+(module===3?1:0),
     hunter:new Hunter(nodes,edges,sector),turn:0,bait:sector.bait+(module===2?2:0),repairs:sector.repairs,
     aiming:false,strategy:sector.training?'eco':'safe',
     event:'Судно в безопасности. Скан привлечёт хищника к прицелу.',
     energy:capacity, hull:sector.hull, position:0, mode:'sonar', channel:0, focus:[...items[0].hint],
-    known:new Set(sector.training?[0,5,6]:spine.flatMap(key=>key.split('-').map(Number))),
-    knownEdges:new Set(sector.training?['0-5','5-6']:spine),
+    known:new Set(sector.training?[0,5,6,10,11]:spine.flatMap(key=>key.split('-').map(Number))),
+    knownEdges:new Set(sector.training?['0-5','5-6','5-10','10-11']:spine),
     items:items.map(i=>({...i,found:!i.required && [6,11].includes(i.node),collected:false,delivered:false,readings:[],visited:new Set()})),
     beacon:0, approach:null,
     searches:items.slice(0,total).map(i => new HookeJeeves(i.hint,1)),
     cargo:[], destination:0, search:null, path:[], scans:0, spentMove:0,
-    moving:null, ended:false, comparison:null, survey:false
+    moving:null, ended:false, comparison:null, survey:false, question:null, solved:0, errors:0
   };
   renderer.setState(state);
   renderer.resetView();
@@ -268,35 +267,95 @@ function startRoute() {
   clearRoute();
   state.search = routeSearch(state.position,state.destination,state.cargo.length,false,state.strategy);
 }
-function routeStep() {
-  if (!state.search || state.search.done) startRoute();
-  const search = state.search;
-  const update = search.step();
-  if (!search.done) {
-    message();
-    state.routeInfo = point(update.id).name+' · '+(update.changes.length ? update.changes.map(c => point(c.to).name+' '+fmt(c.distance)).join(', ') : 'Без изменений');
-  } else {
-    clearInterval(routeTimer); routeTimer = null;
-    state.path = search.path();
-    if (search.found) {
-      const cost = pathCost(), old = state.comparison;
-      state.routeInfo = old !== null ? 'Было '+fmt(old)+' · скан 3 · '+(old-cost>3 ? 'экономия '+fmt(old-cost-3) : 'без экономии') : 'Участков до цели: '+(state.path.length-1);
-      message(cost > state.energy ? 'Не хватает заряда' : '');
-    } else {
-      state.routeInfo = 'Нет известного прохода';
-      message();
-    }
-    state.comparison = null;
+const weightText = value => Number.isFinite(value)
+  ? value.toLocaleString('ru',{maximumFractionDigits:3}) : '∞';
+
+function buildRoute(manual=false) {
+  startRoute();
+  message();
+  const search=state.search;
+  // До первой развилки выбор однозначен. На коротком пути проверяем последнее ребро.
+  let front=search.frontier();
+  while(front.length===1 && (!manual || front[0][0]===search.source)){
+    const id=front[0][0];
+    if(id===search.target)break;
+    const direct=search.neighbours(id).find(e=>e.to===search.target);
+    if(direct)return askDistance(direct,manual);
+    search.step(id);
+    front=search.frontier();
   }
+  askVertex(manual);
+}
+function askVertex(manual) {
+  const choices=state.search.frontier().sort(([a],[b])=>a-b);
+  if(!choices.length)return finishRoute();
+  state.question={choices,manual};
+  $('feedback').textContent='';
   sync();
 }
-function buildRoute() {
-  startRoute();
-  routeTimer = setInterval(routeStep,75);
-  routeStep();
+function feedback(text) {
+  state.errors++;
+  $('feedback').textContent=text;
+  tone(125);
+}
+function chooseVertex(id) {
+  const {search,question}=state;
+  if(!search.isNearest(id))return feedback('Есть вершина с меньшей меткой. Сравни расстояния от старта.');
+  state.solved++;
+  const neighbours=search.neighbours(id);
+  const edge=neighbours.find(e=>Number.isFinite(search.distance.get(e.to))) ?? neighbours[0];
+  if(id!==search.target && edge)return askDistance(edge,question.manual);
+  search.step(id);
+  if(!search.done)return askVertex(question.manual);
+  message(point(id).name+' · верно');
+  finishRoute();
+}
+function askDistance(edge,manual) {
+  message();
+  state.question={edge,manual};
+  $('feedback').textContent='';
+  $('distance').value='';
+  sync();
+  if(matchMedia('(pointer:fine)').matches)$('distance').focus();
+}
+$('distance-form').onsubmit=e=>{
+  e.preventDefault();
+  const {search,question}=state;
+  const {edge,manual}=question;
+  const value=$('distance').value.trim().replace(',','.');
+  const old=search.distance.get(edge.to);
+  const candidate=search.distance.get(edge.from)+edge.cost;
+  const expected=Math.min(old,candidate);
+  if(!/^\d+(?:\.\d+)?$/.test(value) || Math.abs(Number(value)-expected)>1e-8){
+    feedback(old<=candidate+1e-8?'Прежний путь не длиннее. Оставь его метку.':'Проверь сумму: '+weightText(search.distance.get(edge.from))+' + '+weightText(edge.cost)+'.');
+    $('distance').select();
+    return;
+  }
+  state.solved++;
+  message(point(edge.to).name+': '+weightText(expected)+(old<=candidate+1e-8?' · метка не изменилась':' · верно'));
+  search.step(edge.from);
+  const practice=state.sector.training && search.source===0 && !Number.isFinite(old);
+  if(!search.done && (manual || practice || edge.to===search.target))return askVertex(manual);
+  finishRoute();
+};
+function finishRoute(){
+  state.question=null;
+  const search=state.search;
+  while(!search.done)search.step();
+  state.path=search.path();
+  if(search.found){
+    const cost=pathCost(),old=state.comparison;
+    state.routeInfo=old!==null?'Было '+fmt(old)+' · скан 3 · '+(old-cost>3?'экономия '+fmt(old-cost-3):'без экономии'):'Участков до цели: '+(state.path.length-1);
+    if(cost>state.energy)message('Не хватает заряда');
+  }else{
+    state.routeInfo='Нет известного прохода';
+    message();
+  }
+  state.comparison=null;
+  sync();
 }
 function locked() {
-  return !!(state.ended || state.moving || loadTimer || routeTimer);
+  return !!(state.ended || state.moving || loadTimer || state.question);
 }
 function recalculate() {
   const search=routeSearch(state.position,state.destination,state.cargo.length,false,state.strategy);
@@ -379,7 +438,7 @@ function sprint(){
   sync();
 }
 function move(to) {
-  if (locked() || state.aiming || (state.sector.training && !current().found)) return;
+  if (locked() || state.aiming || (state.sector.training && (!current().found || !state.path.length))) return;
   const edge = edgeBetween(state.position,to);
   if (!edge || !state.knownEdges.has(edge.key)) return message('Проход не разведан');
   if (edge.blocked) {
@@ -423,7 +482,7 @@ function beginCollect() {
     stopCollect(); item.collected = true; state.cargo.push(item.id); tone(610,.24);
     const goal = state.destination;
     clearRoute(); state.mode = 'route'; state.approach=null;
-    state.destination = state.cargo.length === state.hold ? 0 : goal !== state.position ? goal : preferredGoal();
+    state.destination = state.cargo.length === state.hold || goal === state.position ? 0 : goal;
     message();
     advance({noise:state.position},'Шум лебёдки выдал позицию.');
     sync(); checkEnergy();
@@ -453,7 +512,7 @@ function checkEnergy() {
   if(state.energy+.00001<3 && state.position===0)return end(false,'Заряда не хватает на новый рейс.');
 }
 function end(won,why) {
-  state.ended = true; clearInterval(routeTimer); stopCollect();
+  state.ended = true; stopCollect();
   const sector=state.sector;
   const reward=won?finish(sector,state.turn,state.items.filter(i=>!i.required && i.delivered).length):'';
   const campaignWon=won && sector.number<missions.length && Object.keys(log.best).length===missions.length;
@@ -463,13 +522,12 @@ function end(won,why) {
   $('advance').textContent=sector.number>=missions.length-1?'Открытое море':'Следующая экспедиция';
   $('again').classList.toggle('primary',!won);
   const stats = [
-    ['На судне',delivered()+' / '+state.total],
-    ['Образцы',state.items.filter(i=>!i.required && i.delivered).length],
-    ['Сканы',state.scans],['Тихие замеры',state.items.reduce((n,i)=>n+i.visited.size,0)],
-    ['Заряд на сканы',state.scans*3],['Заряд на движение',fmt(state.spentMove)],
-    ['Остаток заряда',fmt(Math.max(0,state.energy))]
+    ['Регистраторы',delivered()+' / '+state.total],['Ходы',state.turn],
+    ['Заряд на сканы',state.scans*3],['На движение',fmt(state.spentMove)],
+    ['Остаток',fmt(Math.max(0,state.energy))],
+    ['Дейкстра: верно',state.solved],['Ошибок в расчёте',state.errors]
   ];
-  stats.push(['Ходы',state.turn],['Атаки хищника',state.hunter.strikes],['Корпус',state.hull+'%']);
+  if(!sector.training)stats.push(['Образцы',state.items.filter(i=>!i.required && i.delivered).length],['Атаки хищника',state.hunter.strikes]);
   $('result-stats').replaceChildren(...stats.flatMap(([label,value]) => {
     const dt=document.createElement('dt'), dd=document.createElement('dd');
     dt.textContent=label; dd.textContent=value; return [dt,dd];
@@ -490,8 +548,9 @@ function controls() {
   const continueSearch = () => selectChannel(!current().found ? state.channel : next);
   const go = () => move(path[1]);
   $('directions').hidden=true;
-  if (state.moving || routeTimer) {
-    action('next',state.moving ? 'В пути…' : 'Расчёт пути…');
+  if (state.question) return;
+  if (state.moving) {
+    action('next','В пути…');
     $('next').disabled = true; return;
   }
   $('next').disabled = false;
@@ -547,12 +606,11 @@ function controls() {
   } else if (state.search?.done && !state.search.found) {
     action('next','Разведать проход',explorePassage);
   } else if (goal !== state.position && !state.search) {
-    action('next',goal === 0 ? 'Путь к судну' : 'Проложить путь',buildRoute);
+    action('next',goal === 0 ? 'Путь к судну' : 'Проложить путь',()=>buildRoute());
     if (state.cargo.length < state.hold && next >= 0) action('secondary',state.cargo.length?'Искать второй груз':'Следующий сигнал',continueSearch);
     else if(state.hold>1 && state.cargo.length===1 && goal===0 && state.items.some(i=>i.required&&i.found&&!i.collected))
       action('secondary','Ко второму грузу',()=>navigate(preferredGoal()));
-  } else if (state.search && !state.search.done) {
-    action('next','Завершить расчёт',() => { routeTimer=setInterval(routeStep,155); routeStep(); });
+
   } else if (state.cargo.length) {
     action('next','К судну',home);
     if(next>=0 && state.cargo.length<state.hold)action('secondary','Искать второй груз',continueSearch);
@@ -571,7 +629,13 @@ function guide() {
   const ready=state.path.length>1, target=at(goal), label='0'+(state.channel+1);
   const loaded=here && load<state.hold, last=item.readings.at(-1);
   let title='',hint='';
-  if(state.moving){
+  if(state.question){
+    const edge=state.question.edge;
+    title=edge?'Пересчитай метку':'Выбери вершину';
+    hint=!edge?'Найди наименьшую метку от старта. При равенстве выбери любую из ближайших вершин.':
+      Number.isFinite(state.search.distance.get(edge.to))?'Прибавь вес ребра к метке вершины. Оставь меньшее из двух расстояний.':
+      'Сложи метку и вес ребра. ∞ означает, что пути пока нет.';
+  } else if(state.moving){
     title='К точке «'+point(state.moving.to).name+'»';
   } else if(sonar) {
     if(needsDive()){
@@ -589,7 +653,6 @@ function guide() {
       else if(!last)hint=state.scans===0?'Нажми «Сканировать». При 100% сигнала появится ◆. Береги заряд на второй рейс.':'Чем ближе прицел к цели, тем сильнее сигнал.';
       else if(hj.phase==='pattern')hint='Сигнал усилился. Повтори смещение или выбери точку на карте.';
       else if(hj.reverse)hint='Сигнал не вырос. Проверь другую сторону.';
-      else if(state.scans===1 && state.sector.training)hint='Выбери − для прохода к судну или + для дальнего участка.';
       else if(hj.axis===2)hint='Проверь, где сигнал сильнее — выше или ниже.';
       else hint='Выбери + или −. Пунктир показывает, какие проходы откроет скан.';
     }
@@ -599,9 +662,6 @@ function guide() {
   } else if(loaded && (here.required || ready || goal===state.position)){
     title=here.name;
     hint=here.required?'Хищник слышит лебёдку. Приманка отвлечёт его.':'Образец займёт одно место. На судне получишь 24 единицы заряда и приманку.';
-  } else if(state.search && !state.search.done){
-    title='Расчёт маршрута';
-    hint=state.strategy==='safe'?'Вес пути — расход плюс штраф за риск. Штраф не тратит заряд.':state.strategy==='fast'?'Каждый переход имеет вес 1.':'Вес участка равен расходу заряда.';
   } else if(state.search && !state.search.found){
     title='Проход не найден';
     hint='Проверь участок с вопросом или выбери точку сканирования.';
@@ -624,22 +684,22 @@ function guide() {
     const unexplored=edges.some(e=>!state.knownEdges.has(e.key) && (covered(e,hj.next(-1)) || covered(e,hj.next(1))));
     if(!unexplored)hint='Выбери сторону. Если сигнал станет слабее, проверь обратную.';
   }
-  if(!state.moving && state.sector.training){
-    if(aboard()){title='4 / 4 · Выгрузи груз';hint='Нажми «Выгрузить на судно», чтобы закончить рейс.';}
+  if(!state.moving && !state.question && state.sector.training){
+    if(aboard()){title='4 / 4 · Выгрузи груз';hint='';}
     else if(sonar && !item.found && !state.manual && !state.survey){
       title='1 / 4 · Поймай сигнал';
       hint=!last?'Нажми «Сканировать». При 100% на карте появится ромб.':
         hj.reverse?'Сигнал ослаб. Проверь противоположную сторону.':
-        hj.axis===0?'Метод Хука — Дживса. Проверь X +1 и сравни силу сигнала до и после пробы.':'Сигнал стал сильнее. Теперь проверь Y −1.';
+        hj.axis===0?'Проверь одно из двух направлений по X. Чем ближе цель, тем сильнее сигнал.':'По X сигнал вырос. Теперь выбери направление по Y.';
     }else if(!item.collected && item.found && here){
       title='3 / 4 · Подними груз';hint='Удерживай кнопку погрузки или клавишу E, пока не заполнится полоска.';
     }else if(!item.collected && item.found && !state.survey){
       title='2 / 4 · Доберись до ромба';
-      hint=ready?'Нажимай «Плыть». Каждый ход перемещает аппарат на один участок.':'Нажми «Проложить путь». Алгоритм Дейкстры найдёт самый экономный маршрут.';
+      hint=ready?'«Плыть» — один участок по белой линии.':'Проложи путь по открытым проходам. Вес ребра равен расходу заряда.';
     }else if(load){
       title='4 / 4 · Вернись на судно';hint=ready?'Следуй по белой линии до судна.':'Построй путь к судну. С грузом двигатель тратит больше заряда.';
     }
-  }else if(sampleMissing() && delivered()===state.total && !load && !state.moving){
+  }else if(!state.question && sampleMissing() && delivered()===state.total && !load && !state.moving){
     title='Подними образец';hint='Зелёный треугольник отмечает образец. Доставь его на судно.';
   }else if(!state.turn && !state.channel && sonar && !state.manual){
     hint='Начни со скана. При 100% появится ромб. Заряд общий для всех рейсов.';
@@ -653,7 +713,7 @@ function guide() {
     line.className='line'+(warn?' negative':'');num.textContent=fmt(value)+' ⚡︎';
     line.append(name,num);reserve.append(line);
   };
-  if(state.moving || aboard() || routeTimer)return;
+  if(state.moving || aboard() || state.question)return;
   if(!state.turn && sonar && !needsDive() && !state.sector.training){
     reserve.textContent='Красная стрелка — следующий ход хищника в тишине. Встреча отнимает 40% корпуса.';
     return;
@@ -704,6 +764,36 @@ function helm(){
   document.querySelector('aside').inert=state.aiming;
   document.querySelector('.workspace').classList.toggle('aiming',state.aiming);
 }
+function showCalculation(){
+  const {question,search,strategy}=state;
+  $('calculation').hidden=!question;
+  if(!question)return;
+  const {edge,choices}=question;
+  $('metric').textContent='Дейкстра · '+point(search.source).name+' → '+point(search.target).name;
+  $('frontier').hidden=!!edge;
+  $('distance-form').hidden=!edge;
+  if(!edge){
+    $('frontier').replaceChildren(...choices.map(([id,cost])=>{
+      const button=document.createElement('button');
+      const value=document.createElement('b');
+      value.textContent=weightText(cost);
+      button.append(point(id).name,value);
+      button.onclick=()=>chooseVertex(id);
+      return button;
+    }));
+    return;
+  }
+  const from=point(edge.from).name,to=point(edge.to).name;
+  $('via').textContent='Метка: '+from;
+  $('via-cost').textContent=weightText(search.distance.get(edge.from));
+  const passage=edgeBetween(edge.from,edge.to);
+  const risk=strategy==='safe' && edge.cost>edgeCost(passage);
+  $('edge-name').textContent=from+' → '+to+(strategy==='fast'?'':risk?' (риск)':passage.current?' (течение)':'');
+  $('edge-cost').textContent=weightText(edge.cost);
+  $('old-name').textContent='Было: '+to;
+  $('old-cost').textContent=weightText(search.distance.get(edge.to));
+  $('distance-label').textContent='Новая метка: '+to;
+}
 function sync() {
   const sonar = state.mode === 'sonar', busy = locked();
   const item = current(), hj = state.searches[state.channel], readings = item.readings;
@@ -712,7 +802,8 @@ function sync() {
   const {tide,training}=state.sector;
   $('objective').textContent=training?'Доставь регистратор':'Регистраторы';
   $('tide').textContent=tide?'Смена течения через '+(tide-state.turn%tide):'';
-  $('pause-game').disabled=busy;
+  document.querySelector('aside').classList.toggle('calculating',!!state.question);
+  $('pause-game').disabled=busy && !state.question;
   $('score').textContent=count+' / '+state.total;
   $('sample-goal').textContent=state.sector.sample?(sampleMissing()?'△ Доставь образец':'✓ Образец доставлен'):'';
   document.querySelector('.workspace').classList.toggle('routing',!sonar);
@@ -768,15 +859,13 @@ function sync() {
     $('strategy').disabled=busy;
     const search = state.search, ready = state.path.length>1, running = search && !search.done;
     $('route-step').disabled = busy || state.destination===state.position;
-    $('route-step').textContent = running?'Ещё шаг':'Расчёт по шагам';
+    showCalculation();
     $('route-step').hidden = state.destination===state.position || busy || aboard();
-    document.querySelector('.path-data').hidden=!ready && !search;
-    $('cost-label').textContent = running ? 'Вес пути' : 'Расход до цели';
-    $('cost').textContent = ready ? fmt(pathCost())+' ⚡︎' : running ? fmt(search.distance.get(search.current)) : '—';
+    document.querySelector('.path-data').hidden=running || !search;
+    $('cost-label').textContent = 'Расход до цели';
+    $('cost').textContent = ready ? fmt(pathCost())+' ⚡︎' : '—';
     $('route-status').textContent = ready || search ? state.routeInfo : state.destination===state.position ? point(state.position).name : 'Из точки «'+point(state.position).name+'»';
-    $('frontier').replaceChildren(...(running ? search.frontier().slice(0,3) : []).map(([id,cost])=>{
-      const s=document.createElement('span');s.textContent=point(id).name+' · '+fmt(cost);return s;
-    }));
+
     state.shortcut=(!busy && (ready || (search?.done&&!search.found))) ? shortcut() : null;
     $('survey').hidden = !ready || busy || !state.shortcut;
   }
@@ -804,14 +893,15 @@ $('route-mode').onclick=()=>setMode('route');
 $('destination').onchange=e=>chooseGoal(Number(e.target.value));
 $('strategy').onchange=e=>{
   state.strategy=e.target.value;
-  if(state.position!==state.destination) recalculate();
+  if(state.search?.done)recalculate();
   message(); sync();
 };
 $('wait').onclick=()=>tactical({evade:true},shelters.has(state.position)?'Двигатель выключен. След потерян.':'Двигатель выключен на один ход.');
 $('bait').onclick=()=>{state.aiming=!state.aiming;sync();};
 $('sprint').onclick=sprint;
 $('repair').onclick=repair;
-$('route-step').onclick=routeStep;
+$('route-step').onclick=()=>buildRoute(true);
+$('cancel-route').onclick=()=>chooseGoal(state.destination);
 $('survey').onclick=()=>{
   state.focus=state.shortcut.focus;
   state.survey=true;
@@ -821,7 +911,7 @@ $('collect').onpointerdown=e=>{e.preventDefault();$('collect').setPointerCapture
 $('collect').onpointerup=$('collect').onpointercancel=stopCollect;
 $('unload').onclick=unload;
 function pause(){
-  if(locked() || document.querySelector('dialog[open]'))return;
+  if((locked() && !state.question) || document.querySelector('dialog[open]'))return;
   $('pause').showModal();
 }
 $('pause-game').onclick=pause;
@@ -855,7 +945,7 @@ document.addEventListener('keydown',e=>{
     if(e.key==='Escape'){state.aiming=false;sync();}
     return;
   }
-  if(e.target.tagName==='SELECT')return;
+  if(state.question || e.target.tagName==='SELECT')return;
   const k=e.key.toLowerCase();
   if(k==='e' || k==='у' || (e.target===$('collect') && [' ','enter'].includes(k))){
     e.preventDefault();if(!e.repeat)beginCollect();return;
