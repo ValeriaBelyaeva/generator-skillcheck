@@ -1,4 +1,4 @@
-import { Dijkstra } from './algorithms.js';
+import { Dijkstra } from './algorithms.js?route=3';
 
 export const shelters = new Set([5, 8, 11, 13, 17, 22]);
 

@@ -1,4 +1,4 @@
-import { shelters } from './hunt.js';
+import { shelters } from './hunt.js?route=3';
 import { createCamera } from './camera.js';
 
 export function createMapRenderer({ canvas, nodes, edges, point, coords, at, match, fmt, covered, choosing, probeName, edgeBetween, locked, selectChannel, aim, navigate, probe, needsDive, useBait, move, exits, listeningSteps, quietProbe, approach, chooseVertex }) {

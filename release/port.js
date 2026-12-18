@@ -1,4 +1,4 @@
-import {missions,gear,readLog,writeLog,expedition} from './campaign.js';
+import {missions,gear,readLog,writeLog,expedition} from './campaign.js?route=3';
 
 const el=id=>document.getElementById(id);
 export const log=readLog();

@@ -1,10 +1,10 @@
-import { HookeJeeves, Dijkstra } from './algorithms.js';
-import { Hunter, shelters } from './hunt.js';
-import { nodes, edges, spine, chart } from './world.js';
-import { expedition, missions } from './campaign.js';
-import { bindPort, showPort, finish, log } from './port.js';
+import { HookeJeeves, Dijkstra } from './algorithms.js?route=3';
+import { Hunter, shelters } from './hunt.js?route=3';
+import { nodes, edges, spine, chart } from './world.js?route=3';
+import { expedition, missions } from './campaign.js?route=3';
+import { bindPort, showPort, finish, log } from './port.js?route=3';
 import { animateOcean } from './ocean.js';
-import { createMapRenderer } from './renderer.js';
+import { createMapRenderer } from './renderer.js?route=3';
 
 const $ = id => document.getElementById(id);
 const canvas = $('sea');
