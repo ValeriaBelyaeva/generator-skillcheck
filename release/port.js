@@ -5,6 +5,14 @@ const log=readLog();
 const number=n=>String(n+1).padStart(2,'0');
 const firstUnfinished=()=>missions.findIndex((_,i)=>!log.best[i]);
 let selected,sector;
+function nextMission(i){
+  if(i>=missions.length)return missions.length;
+  for(let offset=1;offset<missions.length;offset++){
+    const next=(i+offset)%missions.length;
+    if(!log.best[next])return next;
+  }
+  return missions.length;
+}
 function showPort(id=firstUnfinished()){
   if(id<0)id=missions.length;
   el('completed').textContent='Пройдено  '+Object.keys(log.best).length+' / '+missions.length;
@@ -72,6 +80,6 @@ function bindPort(start){
   el('to-port').onclick=()=>{el('result').close();showPort(selected);};
   el('advance').onclick=()=>{
     el('result').close();
-    showPort(selected===missions.length ? selected : selected+1);
+    showPort(nextMission(selected));
   };
 }

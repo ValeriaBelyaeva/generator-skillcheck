@@ -508,12 +508,13 @@ function checkEnergy() {
 function end(won,why) {
   state.ended = true; stopCollect();
   const sector=state.sector;
+  const previousBest=log.best[sector.number];
   const reward=won?finish(sector,state.turn,state.items.filter(i=>!i.required && i.delivered).length):'';
-  const campaignWon=won && sector.number<missions.length && Object.keys(log.best).length===missions.length;
+  const campaignWon=won && !previousBest && sector.number<missions.length && Object.keys(log.best).length===missions.length;
   $('result-title').textContent=won?(campaignWon?'Вся станция обследована':sector.training?'Обучение пройдено':'Груз доставлен'):'Экспедиция провалена';
   $('result-text').textContent=won?reward:why;
   $('advance').hidden=!won;
-  $('advance').textContent=sector.number>=missions.length-1?'Открытое море':'Следующая экспедиция';
+  $('advance').textContent=nextMission(sector.number)===missions.length?'Открытое море':'Следующая экспедиция';
   $('again').classList.toggle('primary',!won);
   const stats = [
     ['Регистраторы',delivered()+' / '+state.total],['Ходы',state.turn],

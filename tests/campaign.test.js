@@ -25,3 +25,22 @@ test('Повреждённые рекорды и закрытый модуль �
   const log = {best: {0: 12, 1: -3, 2: '5', 99: 10}, samples: 1, gear: 2, dives: -1};
   assert.deepEqual(load(JSON.stringify(log)), {best: {0: 12}, samples: 1, gear: 0, dives: 0});
 });
+
+const port = fs.readFileSync(require.resolve('../release/port.js'), 'utf8');
+function campaign(best) {
+  const localStorage = {getItem: () => JSON.stringify({best}), setItem() {}};
+  return vm.runInNewContext(source + '\n' + port + '\n({nextMission, finish, count: missions.length})', {localStorage});
+}
+
+test('Следующая экспедиция пропускает пройденные карты и возвращается к пропущенным', () => {
+  const {nextMission, count} = campaign({1: 8, 2: 12});
+  assert.equal(nextMission(1), 3);
+  assert.equal(nextMission(count - 1), 0);
+  assert.equal(nextMission(count), count);
+});
+
+test('После последней победы игра предлагает открытое море', () => {
+  const {nextMission, finish, count} = campaign({});
+  for(let number=0;number<count;number++) finish({number}, 10, 0);
+  assert.equal(nextMission(2), count);
+});
