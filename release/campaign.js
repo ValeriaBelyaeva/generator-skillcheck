@@ -39,11 +39,23 @@ function expedition(number, seed) {
 
 const key='abyss-v1';
 function readLog() {
-  try {
-    const saved=localStorage.getItem(key);
-    if(saved)return JSON.parse(saved);
-  } catch {}
-  return {best:{}, samples:0, gear:0, dives:0};
+  const progress={best:{}, samples:0, gear:0, dives:0};
+  let saved;
+  try { saved=JSON.parse(localStorage.getItem(key)); }
+  catch { return progress; }
+  if(!saved || typeof saved!=='object' || Array.isArray(saved))return progress;
+
+  for(const field of ['samples','dives']) {
+    if(Number.isSafeInteger(saved[field]) && saved[field]>=0)progress[field]=saved[field];
+  }
+  if(Number.isInteger(saved.gear) && gear[saved.gear]?.cost<=progress.samples) {
+    progress.gear=saved.gear;
+  }
+  for(let i=0;i<missions.length;i++) {
+    const turns=saved.best?.[i];
+    if(Number.isSafeInteger(turns) && turns>0)progress.best[i]=turns;
+  }
+  return progress;
 }
 function writeLog(log) {
   try { localStorage.setItem(key,JSON.stringify(log)); }
