@@ -44,3 +44,13 @@ test('После последней победы игра предлагает �
   for(let number=0;number<count;number++) finish({number}, 10, 0);
   assert.equal(nextMission(2), count);
 });
+
+test('Сообщение о рекорде появляется только при улучшении и сохраняет награды', () => {
+  const {finish} = campaign({});
+  const sector = {number: 3};
+  assert.equal(finish(sector, 20, 0), '');
+  assert.match(finish(sector, 15, 1), /20 → 15.*Батарея/);
+  assert.equal(finish(sector, 15, 0), '');
+  assert.equal(finish(sector, 18, 0), '');
+  assert.match(finish(sector, 14, 0), /15 → 14/);
+});

@@ -58,6 +58,7 @@ function inventory(){
   el('inventory').textContent='Заряд '+(sector.power+(!sector.training && log.gear===1?25:0))+'   /   Трюм '+sector.hold+'   /   Цели '+sector.targets.length+(sector.sample?' + образец':'');
 }
 function finish(sector,turns,samples){
+  const previousBest=log.best[sector.number];
   const before=log.samples;
   log.samples+=samples;
   const i=sector.number;
@@ -65,7 +66,9 @@ function finish(sector,turns,samples){
   else log.best[i]=Math.min(log.best[i]??Infinity,turns);
   writeLog(log);
   const unlocked=gear.filter(g=>g.cost>before && g.cost<=log.samples);
-  return unlocked.map(g=>'Открыто: '+g.name).join(' · ');
+  const messages=unlocked.map(g=>'Открыто: '+g.name);
+  if(turns<previousBest)messages.unshift('Новый рекорд по ходам: '+previousBest+' → '+turns);
+  return messages.join(' · ');
 }
 function bindPort(start){
   el('manual').onclick=()=>el('intro').showModal();
